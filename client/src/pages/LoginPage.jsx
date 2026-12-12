@@ -1,0 +1,64 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { Card } from '../components/ui/Card';
+import { Input } from '../components/ui/Input';
+import { Button } from '../components/ui/Button';
+import { useToast } from '../components/ui/Toast';
+
+export function LoginPage() {
+  const { login } = useAuth();
+  const { addToast } = useToast();
+  const navigate = useNavigate();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      await login(email, password);
+      navigate('/dashboard');
+    } catch (err) {
+      addToast(err.message, 'error');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-surface p-4">
+      <Card className="w-full max-w-md p-8">
+        <div className="mb-6 flex items-center gap-2.5">
+          <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-emerald-accent to-primary" />
+          <span className="font-display text-xl font-semibold">Jacquard.Ai</span>
+        </div>
+        <h1 className="font-display text-2xl font-semibold text-on-surface">Welcome back</h1>
+        <p className="mt-1 text-sm text-on-surface-variant">Sign in to your marketing workspace.</p>
+
+        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          <Input
+            label="Email"
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@company.com"
+          />
+          <Input
+            label="Password"
+            type="password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="••••••••"
+          />
+          <Button type="submit" className="w-full" disabled={loading}>
+            {loading ? 'Signing in...' : 'Sign in'}
+          </Button>
+        </form>
+      </Card>
+    </div>
+  );
+}
