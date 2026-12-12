@@ -8,10 +8,6 @@ async function start() {
   console.log('[api] Connected to MongoDB');
   await seedAdmin();
 
-async function start() {
-  await mongoose.connect(env.MONGO_URI);
-  console.log('[api] Connected to MongoDB');
-
   const app = createApp();
   app.listen(env.PORT, () => {
     console.log(`[api] Jacquard.Ai listening on http://localhost:${env.PORT}`);
