@@ -44,20 +44,20 @@ export function NotificationsBell() {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="relative flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-on-surface-variant hover:bg-surface-container"
+        className="relative flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-label-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
         aria-label="Notifications"
       >
         <Bell className="h-4 w-4" />
-        <span>Notifications</span>
+        <span className="hidden md:inline">Notifications</span>
         {unread > 0 && (
-          <span className="ml-auto rounded-full bg-primary px-1.5 py-0.5 text-[11px] font-semibold text-white">
+          <span className="rounded-full bg-primary px-1.5 py-0.5 text-[11px] font-semibold text-white">
             {unread}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="glass-panel absolute bottom-12 left-0 z-50 w-80 rounded-2xl p-3 shadow-xl">
+        <div className="glass-panel absolute right-0 top-12 z-50 w-80 max-w-[calc(100vw-2rem)] rounded-2xl p-3 shadow-xl">
           <div className="mb-2 flex items-center justify-between border-b border-outline-variant pb-2">
             <span className="text-xs font-semibold uppercase tracking-wide text-on-surface-variant">
               Notifications
