@@ -1,10 +1,23 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Palette, Users, UserCircle, LogOut } from 'lucide-react';
+import {
+  LayoutDashboard,
+  FileText,
+  PenSquare,
+  CheckSquare,
+  Palette,
+  Users,
+  UserCircle,
+  LogOut,
+} from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { Button } from '../ui/Button';
+import { NotificationsBell } from './NotificationsBell';
 
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['admin', 'manager', 'creator'] },
+  { to: '/content', label: 'Content', icon: FileText, roles: ['admin', 'manager', 'creator'] },
+  { to: '/studio', label: 'Composer', icon: PenSquare, roles: ['admin', 'manager', 'creator'] },
+  { to: '/approvals', label: 'Review Queue', icon: CheckSquare, roles: ['admin', 'manager', 'creator'] },
   { to: '/brand', label: 'Brand Settings', icon: Palette, roles: ['admin', 'manager', 'creator'] },
   { to: '/team', label: 'Team & Roles', icon: Users, roles: ['admin'] },
   { to: '/profile', label: 'Profile', icon: UserCircle, roles: ['admin', 'manager', 'creator'] },
@@ -49,7 +62,8 @@ export function AppLayout() {
           </nav>
         </div>
 
-        <div className="border-t border-outline-variant pt-4">
+        <div className="space-y-2 border-t border-outline-variant pt-4">
+          <NotificationsBell />
           <div className="mb-3 px-1">
             <p className="text-sm font-medium text-on-surface">{user?.name}</p>
             <p className="text-xs capitalize text-muted-slate">{user?.role}</p>

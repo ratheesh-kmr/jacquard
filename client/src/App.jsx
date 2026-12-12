@@ -8,6 +8,9 @@ import { DashboardPage } from './pages/DashboardPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { TeamPage } from './pages/TeamPage';
 import { BrandPage } from './pages/BrandPage';
+import { ContentListPage } from './pages/ContentListPage';
+import { StudioPage } from './pages/StudioPage';
+import { ApprovalsPage } from './pages/ApprovalsPage';
 
 function ProtectedRoute({ children, roles }) {
   const { user, isLoading } = useAuth();
@@ -34,6 +37,10 @@ export function App() {
             >
               <Route index element={<Navigate to="/dashboard" replace />} />
               <Route path="dashboard" element={<DashboardPage />} />
+              <Route path="content" element={<ContentListPage />} />
+              <Route path="studio" element={<StudioPage />} />
+              <Route path="studio/:id" element={<StudioPage />} />
+              <Route path="approvals" element={<ApprovalsPage />} />
               <Route path="brand" element={<BrandPage />} />
               <Route path="profile" element={<ProfilePage />} />
               <Route
