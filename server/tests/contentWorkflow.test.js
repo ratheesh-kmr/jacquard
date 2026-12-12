@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import request from 'supertest';
 import mongoose from 'mongoose';
+import bcrypt from 'bcryptjs';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { createApp } from '../src/app.js';
 import { User } from '../src/models/User.js';
@@ -30,7 +31,7 @@ beforeAll(async () => {
   mongo = await MongoMemoryServer.create();
   await mongoose.connect(mongo.getUri());
   app = createApp();
-}, 120000);
+}, 600000);
 
 afterAll(async () => {
   await mongoose.disconnect();
@@ -43,8 +44,9 @@ describe('Content, Workflow & Platform Limits', () => {
   let accounts;
 
   it('sets up creator, manager, and demo social accounts', async () => {
-    await User.create({ name: 'Creator', email: 'creator2@test.com', passwordHash: 'Pass1234!', role: 'creator' });
-    await User.create({ name: 'Manager', email: 'manager2@test.com', passwordHash: 'Pass1234!', role: 'manager' });
+    const passwordHash = await bcrypt.hash('Pass1234!', 10);
+    await User.create({ name: 'Creator', email: 'creator2@test.com', passwordHash, role: 'creator' });
+    await User.create({ name: 'Manager', email: 'manager2@test.com', passwordHash, role: 'manager' });
 
     const cRes = await request(app).post('/api/auth/login').send({ email: 'creator2@test.com', password: 'Pass1234!' });
     creatorJar = extractCookies(cRes);

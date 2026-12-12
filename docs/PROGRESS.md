@@ -25,3 +25,10 @@
 - **Files**: `server/src/models/BrandProfile.js`, `server/src/services/brandService.js`, `server/src/routes/brand.js`, `server/tests/authAndBrand.test.js`, `client/src/pages/BrandPage.jsx`.
 - **Endpoints**: `GET /api/brand`, `PUT /api/brand` (admin & manager only; creator gets 403).
 - **TODOs**: Install dependencies, populate `server/.env`, run tests, and proceed to content/workflow/connectors/AI modules.
+
+## Step 7: Content, Workflow, Composer & Notifications (Prompt 2 of 7)
+- **Models**: `Content`, `PublishTarget`, `SocialAccount` (with demo account seeder), `AuditLog`, `Notification`.
+- **Workflow & Limits**: `server/src/services/workflow.js` (role-based transitions, creator self-approval block, required rejection comment, edit-resets-approval, derived parent status), `server/src/connectors/limits.js` (X via `twitter-text`, LinkedIn, Instagram with required image, Facebook, WordPress).
+- **Routes**: `/api/content` (CRUD, upload, submit, approve, reject, schedule), `/api/social-accounts`, `/api/limits`, `/api/notifications`.
+- **Client**: `ContentListPage`, `StudioPage` (composer, per-platform overrides, live preview & counters, blocked-submit banner, history timeline), `ApprovalsPage`, `NotificationsBell`.
+- **Tests**: `server/tests/contentWorkflow.test.js` + `authAndBrand.test.js` (7/7 passing); `client` production build passing.
