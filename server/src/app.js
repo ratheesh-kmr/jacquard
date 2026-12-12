@@ -9,6 +9,10 @@ import { errorHandler } from './middleware/errorHandler.js';
 import authRoutes from './routes/auth.js';
 import usersRoutes from './routes/users.js';
 import brandRoutes from './routes/brand.js';
+import contentRoutes from './routes/content.js';
+import contentWorkflowRoutes from './routes/contentWorkflow.js';
+import socialAccountsRoutes from './routes/socialAccounts.js';
+import notificationsRoutes from './routes/notifications.js';
 
 export function createApp() {
   const app = express();
@@ -46,6 +50,10 @@ export function createApp() {
   app.use('/api/auth', authRoutes);
   app.use('/api/users', usersRoutes);
   app.use('/api/brand', brandRoutes);
+  app.use('/api/content', contentRoutes);
+  app.use('/api/content', contentWorkflowRoutes);
+  app.use('/api', socialAccountsRoutes);
+  app.use('/api/notifications', notificationsRoutes);
 
   app.use(errorHandler);
   return app;
