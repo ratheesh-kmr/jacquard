@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { NotificationsBell } from './NotificationsBell';
@@ -17,7 +16,6 @@ const NAV_ITEMS = [
 export function AppLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const [mobileOpen, setMobileOpen] = useState(false);
 
   const visibleNav = NAV_ITEMS.filter((item) => item.roles.includes(user?.role));
 
@@ -75,37 +73,26 @@ export function AppLayout() {
             >
               <span className="material-symbols-outlined text-[20px]">logout</span>
             </button>
-            <button
-              type="button"
-              onClick={() => setMobileOpen((v) => !v)}
-              className="xl:hidden rounded-full p-1.5 text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
-              aria-label="Toggle navigation"
-            >
-              <span className="material-symbols-outlined text-[22px]">{mobileOpen ? 'close' : 'menu'}</span>
-            </button>
           </div>
         </div>
 
-        {mobileOpen && (
-          <nav className="glass-panel mt-2 flex flex-wrap gap-1.5 rounded-2xl p-3 shadow-lg xl:hidden">
-            {visibleNav.map(({ to, label }) => (
-              <NavLink
-                key={to}
-                to={to}
-                onClick={() => setMobileOpen(false)}
-                className={({ isActive }) =>
-                  `rounded-full px-3.5 py-1.5 text-label-md transition-colors ${
-                    isActive
-                      ? 'bg-primary text-on-primary shadow-sm'
-                      : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
-                  }`
-                }
-              >
-                {label}
-              </NavLink>
-            ))}
-          </nav>
-        )}
+        <nav className="glass-panel mt-2 flex items-center gap-1 overflow-x-auto rounded-full px-3 py-1.5 shadow-sm xl:hidden">
+          {visibleNav.map(({ to, label }) => (
+            <NavLink
+              key={to}
+              to={to}
+              className={({ isActive }) =>
+                `whitespace-nowrap rounded-full px-3.5 py-1.5 text-label-md transition-colors ${
+                  isActive
+                    ? 'bg-primary text-on-primary shadow-sm'
+                    : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
+                }`
+              }
+            >
+              {label}
+            </NavLink>
+          ))}
+        </nav>
       </header>
 
       <main className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8">
