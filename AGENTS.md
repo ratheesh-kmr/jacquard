@@ -19,6 +19,11 @@ Tests: Vitest + Supertest + mongodb-memory-server.
 - All AI calls go through server/src/ai/aiService.js and are logged with cost.
 - Enforce roles on the server.
 - Follow /design and docs/DESIGN_MAP.md. Do not redesign.
+- Copy markup and Tailwind classes exactly. Do not redesign, simplify, restyle or swap in another component library.
+- Use Tailwind v3. Copy the tailwind.config theme and `<style>` CSS from the HTML, with the `forms` and `container-queries` plugins. Do not use the CDN script.
+- Fonts: Manrope, Inter, Source Code Pro, Material Symbols Outlined.
+- Navigation is the floating top pill bar, not a sidebar.
+- Later modules connect data to these pages without changing their look.
 - Keep files under 200 lines.
 
 ## Run commands yourself

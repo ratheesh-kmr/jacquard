@@ -11,6 +11,12 @@ import { BrandPage } from './pages/BrandPage';
 import { ContentListPage } from './pages/ContentListPage';
 import { StudioPage } from './pages/StudioPage';
 import { ApprovalsPage } from './pages/ApprovalsPage';
+import { LandingPage } from './pages/LandingPage';
+import { CalendarPage } from './pages/CalendarPage';
+import { BlogManagerPage } from './pages/BlogManagerPage';
+import { AnalyticsPage } from './pages/AnalyticsPage';
+import { IntegrationsPage } from './pages/IntegrationsPage';
+import { AiUsagePage, CommentsPage, AbResultsPage } from './pages/ExtraScreens';
 
 function ProtectedRoute({ children, roles }) {
   const { user, isLoading } = useAuth();
@@ -27,6 +33,7 @@ export function App() {
         <BrowserRouter>
           <Routes>
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/landing" element={<LandingPage />} />
             <Route
               path="/"
               element={
@@ -41,6 +48,13 @@ export function App() {
               <Route path="studio" element={<StudioPage />} />
               <Route path="studio/:id" element={<StudioPage />} />
               <Route path="approvals" element={<ApprovalsPage />} />
+              <Route path="calendar" element={<CalendarPage />} />
+              <Route path="blog" element={<BlogManagerPage />} />
+              <Route path="analytics" element={<AnalyticsPage />} />
+              <Route path="integrations" element={<IntegrationsPage />} />
+              <Route path="ai-usage" element={<AiUsagePage />} />
+              <Route path="comments" element={<CommentsPage />} />
+              <Route path="ab-results" element={<AbResultsPage />} />
               <Route path="brand" element={<BrandPage />} />
               <Route path="profile" element={<ProfilePage />} />
               <Route

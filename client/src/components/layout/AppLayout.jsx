@@ -1,26 +1,16 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import {
-  LayoutDashboard,
-  FileText,
-  PenSquare,
-  CheckSquare,
-  Palette,
-  Users,
-  UserCircle,
-  LogOut,
-} from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { Button } from '../ui/Button';
 import { NotificationsBell } from './NotificationsBell';
 
 const NAV_ITEMS = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['admin', 'manager', 'creator'] },
-  { to: '/content', label: 'Content', icon: FileText, roles: ['admin', 'manager', 'creator'] },
-  { to: '/studio', label: 'Composer', icon: PenSquare, roles: ['admin', 'manager', 'creator'] },
-  { to: '/approvals', label: 'Review Queue', icon: CheckSquare, roles: ['admin', 'manager', 'creator'] },
-  { to: '/brand', label: 'Brand Settings', icon: Palette, roles: ['admin', 'manager', 'creator'] },
-  { to: '/team', label: 'Team & Roles', icon: Users, roles: ['admin'] },
-  { to: '/profile', label: 'Profile', icon: UserCircle, roles: ['admin', 'manager', 'creator'] },
+  { to: '/dashboard', label: 'Overview', roles: ['admin', 'manager', 'creator'] },
+  { to: '/studio', label: 'Content Studio', roles: ['admin', 'manager', 'creator'] },
+  { to: '/calendar', label: 'Calendar', roles: ['admin', 'manager', 'creator'] },
+  { to: '/blog', label: 'Blog Manager', roles: ['admin', 'manager', 'creator'] },
+  { to: '/integrations', label: 'Social Accounts', roles: ['admin', 'manager'] },
+  { to: '/analytics', label: 'Analytics', roles: ['admin', 'manager', 'creator'] },
+  { to: '/approvals', label: 'Team & Approvals', roles: ['admin', 'manager', 'creator'] },
+  { to: '/brand', label: 'Brand Settings', roles: ['admin', 'manager', 'creator'] },
 ];
 
 export function AppLayout() {
@@ -35,50 +25,60 @@ export function AppLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-surface text-on-surface flex">
-      <aside className="glass-panel m-4 mr-0 hidden w-64 flex-col justify-between rounded-2xl p-5 md:flex">
-        <div>
-          <div className="mb-8 flex items-center gap-2.5">
-            <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-emerald-accent to-primary shadow-sm" />
-            <span className="font-display text-lg font-semibold tracking-tight">Jacquard.Ai</span>
+    <div className="min-h-screen bg-surface text-on-surface">
+      {/* Floating Top Pill Bar */}
+      <header className="sticky top-4 z-40 mx-auto max-w-[1440px] px-4 sm:px-6">
+        <div className="glass-panel flex items-center justify-between gap-3 rounded-full px-4 py-2.5 shadow-sm">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-emerald-accent to-primary text-white shadow-sm">
+              <span className="material-symbols-outlined text-[18px]">auto_awesome</span>
+            </div>
+            <span className="font-display text-base font-semibold tracking-tight">Jacquard.Ai</span>
           </div>
-          <nav className="space-y-1.5">
-            {visibleNav.map(({ to, label, icon: Icon }) => (
+
+          <nav className="hidden xl:flex items-center gap-1 overflow-x-auto">
+            {visibleNav.map(({ to, label }) => (
               <NavLink
                 key={to}
                 to={to}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
+                  `whitespace-nowrap rounded-full px-3.5 py-1.5 text-label-md transition-colors ${
                     isActive
-                      ? 'bg-primary text-white shadow-sm'
-                      : 'text-on-surface-variant hover:bg-surface-container'
+                      ? 'bg-primary text-on-primary shadow-sm'
+                      : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
                   }`
                 }
               >
-                <Icon className="h-4 w-4" />
                 {label}
               </NavLink>
             ))}
           </nav>
-        </div>
 
-        <div className="space-y-2 border-t border-outline-variant pt-4">
-          <NotificationsBell />
-          <div className="mb-3 px-1">
-            <p className="text-sm font-medium text-on-surface">{user?.name}</p>
-            <p className="text-xs capitalize text-muted-slate">{user?.role}</p>
+          <div className="flex items-center gap-2 shrink-0">
+            <NotificationsBell />
+            <span className="hidden sm:inline-flex items-center rounded-full bg-emerald-soft px-3 py-1 text-label-md capitalize text-primary">
+              {user?.role}
+            </span>
+            <NavLink
+              to="/profile"
+              className="rounded-full bg-surface-container px-3 py-1.5 text-label-md text-on-surface hover:bg-surface-container-high"
+            >
+              {user?.name?.split(' ')[0] || 'Profile'}
+            </NavLink>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="rounded-full p-1.5 text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
+              title="Sign out"
+            >
+              <span className="material-symbols-outlined text-[20px]">logout</span>
+            </button>
           </div>
-          <Button variant="ghost" size="sm" className="w-full justify-start" onClick={handleLogout}>
-            <LogOut className="h-4 w-4" />
-            Sign out
-          </Button>
         </div>
-      </aside>
+      </header>
 
-      <main className="flex-1 p-4 md:p-8">
-        <div className="mx-auto max-w-5xl">
-          <Outlet />
-        </div>
+      <main className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8">
+        <Outlet />
       </main>
     </div>
   );
