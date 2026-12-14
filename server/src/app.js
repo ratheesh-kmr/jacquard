@@ -13,6 +13,8 @@ import contentRoutes from './routes/content.js';
 import contentWorkflowRoutes from './routes/contentWorkflow.js';
 import socialAccountsRoutes from './routes/socialAccounts.js';
 import notificationsRoutes from './routes/notifications.js';
+import integrationsRoutes from './routes/integrations.js';
+import calendarRoutes from './routes/calendar.js';
 
 export function createApp() {
   const app = express();
@@ -54,6 +56,8 @@ export function createApp() {
   app.use('/api/content', contentWorkflowRoutes);
   app.use('/api', socialAccountsRoutes);
   app.use('/api/notifications', notificationsRoutes);
+  app.use('/api/integrations', integrationsRoutes);
+  app.use('/api/calendar', calendarRoutes);
 
   app.use(errorHandler);
   return app;

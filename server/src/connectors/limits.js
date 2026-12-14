@@ -36,8 +36,16 @@ export const PLATFORM_LIMITS = {
     maxHashtags: 30,
     requiresMedia: false,
   },
-  wordpress: {
-    label: 'WordPress',
+  devto: {
+    label: 'DEV.to',
+    maxChars: 100000,
+    maxMedia: 50,
+    maxMediaSizeMB: 20,
+    maxHashtags: 4,
+    requiresMedia: false,
+  },
+  ghost: {
+    label: 'Ghost',
     maxChars: 100000,
     maxMedia: 50,
     maxMediaSizeMB: 20,

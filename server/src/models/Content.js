@@ -26,6 +26,7 @@ const contentSchema = new mongoose.Schema(
     approvedVersion: { type: Number, default: null },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     campaignId: { type: mongoose.Schema.Types.ObjectId, ref: 'Campaign', default: null },
+    linkedArticleId: { type: mongoose.Schema.Types.ObjectId, ref: 'Content', default: null },
   },
   { timestamps: true }
 );
