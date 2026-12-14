@@ -8,10 +8,11 @@ import { Modal } from '../components/ui/Modal';
 import { Input } from '../components/ui/Input';
 import { LoadingState, ErrorState } from '../components/ui/States';
 
-const MOCK_PLATFORMS = new Set(['x', 'instagram', 'facebook', 'ghost']);
+const MOCK_PLATFORMS = new Set(['x', 'instagram', 'facebook', 'ghost', 'wordpress']);
 const PLATFORM_LABELS = {
   linkedin: 'LinkedIn',
   devto: 'DEV.to',
+  wordpress: 'WordPress',
   x: 'X (Twitter)',
   instagram: 'Instagram',
   facebook: 'Facebook',
@@ -32,8 +33,13 @@ export function IntegrationsPage() {
 
   const connectOAuth = useMutation({
     mutationFn: (platform) => api.post(`/api/integrations/${platform}/connect`, {}),
-    onSuccess: (res) => {
-      if (res.authUrl) window.location.href = res.authUrl;
+    onSuccess: (res, platform) => {
+      if (res.authUrl) {
+        window.location.href = res.authUrl;
+        return;
+      }
+      setFeedback(`${PLATFORM_LABELS[platform] || platform} connected.`);
+      qc.invalidateQueries({ queryKey: ['integrations'] });
     },
     onError: (err) => setFeedback(err.message),
   });

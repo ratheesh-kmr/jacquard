@@ -15,6 +15,13 @@ import socialAccountsRoutes from './routes/socialAccounts.js';
 import notificationsRoutes from './routes/notifications.js';
 import integrationsRoutes from './routes/integrations.js';
 import calendarRoutes from './routes/calendar.js';
+import aiRoutes from './routes/ai.js';
+import aiBlogAndCampaignRoutes from './routes/aiBlogAndCampaign.js';
+import aiUsageRoutes from './routes/aiUsage.js';
+import analyticsRoutes from './routes/analytics.js';
+import abTestsRoutes from './routes/abTests.js';
+import commentsRoutes from './routes/comments.js';
+import reportsRoutes from './routes/reports.js';
 
 export function createApp() {
   const app = express();
@@ -58,6 +65,13 @@ export function createApp() {
   app.use('/api/notifications', notificationsRoutes);
   app.use('/api/integrations', integrationsRoutes);
   app.use('/api/calendar', calendarRoutes);
+  app.use('/api/ai', aiRoutes);
+  app.use('/api/ai', aiBlogAndCampaignRoutes);
+  app.use('/api/ai/usage', aiUsageRoutes);
+  app.use('/api/analytics', analyticsRoutes);
+  app.use('/api/ab-tests', abTestsRoutes);
+  app.use('/api/comments', commentsRoutes);
+  app.use('/api/reports', reportsRoutes);
 
   app.use(errorHandler);
   return app;

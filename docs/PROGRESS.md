@@ -46,3 +46,17 @@
 - **Calendar & Dashboard APIs**: `server/src/routes/calendar.js` (`GET /api/calendar`, `PATCH /api/calendar/targets/:targetId/reschedule` with Luxon UTC/timezone + past-date block, `POST /api/calendar/targets/:targetId/retry`, `GET /api/calendar/dashboard-counts`).
 - **UI**: `client/src/pages/CalendarPage.jsx`, `client/src/components/calendar/{CalendarViews,CalendarDetailModal}.jsx` (Month/Week/Day views, drag-and-drop with drop highlight & rollback, platform/type filters, Quick create, status badges, detail modal with per-platform error & Retry), `client/src/pages/DashboardPage.jsx` (real publishing counts).
 - **Tests**: `server/tests/publisherAndCalendar.test.js` + existing suites (15/15 passing); `client` production build passing.
+
+## Step 10: AI Content Studio, Blog Manager, Campaign, Best Time & Usage (Prompt 5 of 7)
+- **AI Service & Usage**: `server/src/ai/aiService.js` (`@google/genai`, env model, `AI_MOCK`, Zod-validated JSON with 1 retry + 429 backoff, `AIUsage` cost/token logging), `server/src/routes/aiUsage.js`, `client/src/pages/AiUsagePage.jsx`.
+- **AI Endpoints**: `server/src/routes/ai.js` & `aiBlogAndCampaign.js` (`generate-social` with `getBrandContext()` & restricted hashtag filtering, `transform`, `translate-draft` creating linked draft, `best-time` with 20+ published post threshold, `blog/outline`, `blog/article`, `blog/seo-check` with Flesch-Kincaid & SEO checks, `campaign` creating 4 UTM drafts on days 0/2/4/7, `image` behind `imageService.js` interface).
+- **UI**: `AiPromptPanel.jsx` & `PlatformPreviewPanel.jsx` in `StudioPage.jsx` (Instagram/LinkedIn/Facebook/X previews, character counts, scores, hashtag chips, Undo AI, disabled image button with explanation); `BlogManagerPage.jsx` with `TipTapEditor.jsx`, editable outline, SEO/readability checks & AI suggestions.
+- **Tests**: `server/tests/aiAndBlog.test.js` + existing suites (20/20 passing); `client` production build passing.
+
+## Step 11: Metrics Sync, Analytics, Comments, A/B & Weekly Report (Prompt 6 of 7)
+- **Metrics Sync**: `MetricSnapshot` model (`api|mock|unavailable`, `isSimulated`, null-is-not-zero) and `server/src/services/metricsSync.js` (age-based sync cadence, rate-limit cooldown, wired into `worker.js`).
+- **Analytics & A/B**: `server/src/services/analyticsService.js` & `routes/analytics.js` (reach, impressions, likes, comments, shares, engagement rate only when reach exists, platform comparison, best content, posting-time performance, audience growth, workflow counts, filters, excluding simulated/draft posts); `AbTest` model & `routes/abTests.js` (comparable time slots, `"Not enough data"` for small samples).
+- **Comments**: `Comment` model & `routes/comments.js` (untrusted comment delimiters for AI reply suggestions, manager approval before sending, Copy reply fallback).
+- **Weekly Report**: `WeeklyReportLog` model & `server/src/services/weeklyReport.js` & `routes/reports.js` (Monday 9 AM manager TZ, Brevo HTTP API + local HTML preview fallback, Send now, duplicate prevention).
+- **UI**: Updated `AnalyticsPage.jsx`, `ExtraScreens.jsx` (`CommentsPage`, `AbResultsPage`), removed unused mock files (`analyticsMock.js`, `calendarMock.js`, `dashboardMock.js`, `integrationsMock.js`).
+- **Tests**: `server/tests/analyticsAndReports.test.js` + existing suites (24/24 passing); `client` production build passing.
