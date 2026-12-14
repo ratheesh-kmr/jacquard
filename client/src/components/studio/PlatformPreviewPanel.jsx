@@ -4,12 +4,12 @@ import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 
 const PLATFORMS = [
-  { id: 'linkedin', label: 'LinkedIn', limit: 3000, handle: 'Jacquard.Ai · Official' },
-  { id: 'x', label: 'X', limit: 280, handle: '@jacquard_ai' },
-  { id: 'instagram', label: 'Instagram', limit: 2200, handle: '@jacquard.ai' },
-  { id: 'facebook', label: 'Facebook', limit: 63206, handle: 'Jacquard.Ai' },
-  { id: 'devto', label: 'DEV.to', limit: 25000, handle: 'jacquard_ai · Forem' },
-  { id: 'wordpress', label: 'WordPress', limit: 50000, handle: 'jacquard.ai/blog' },
+  { id: 'linkedin', label: 'LinkedIn', limit: 3000, handle: 'Jacquard.Ai · Official', demo: false },
+  { id: 'devto', label: 'DEV.to', limit: 25000, handle: 'jacquard_ai · Forem', demo: false },
+  { id: 'instagram', label: 'Instagram', limit: 2200, handle: '@jacquard.ai', demo: true },
+  { id: 'facebook', label: 'Facebook', limit: 63206, handle: 'Jacquard.Ai', demo: true },
+  { id: 'x', label: 'X', limit: 280, handle: '@jacquard_ai', demo: true },
+  { id: 'wordpress', label: 'WordPress', limit: 50000, handle: 'jacquard.ai/blog', demo: true },
 ];
 
 export function PlatformPreviewPanel({ generatedPosts, body, onApplyToEditor }) {
@@ -40,6 +40,7 @@ export function PlatformPreviewPanel({ generatedPosts, body, onApplyToEditor }) 
               }`}
             >
               {p.label}
+              {p.demo && <span className="ml-1 text-[10px] opacity-70">Demo</span>}
             </button>
           ))}
         </div>
