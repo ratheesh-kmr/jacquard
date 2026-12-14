@@ -22,7 +22,7 @@ function ProtectedRoute({ children, roles }) {
   const { user, isLoading } = useAuth();
   if (isLoading) return <LoadingState label="Checking session..." />;
   if (!user) return <Navigate to="/login" replace />;
-  if (roles && !roles.includes(user.role)) return <Navigate to="/dashboard" replace />;
+  if (roles && !roles.includes(user.role)) return <Navigate to="/app/dashboard" replace />;
   return children;
 }
 
@@ -36,12 +36,14 @@ export function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/landing" element={<LandingPage />} />
             <Route
+              path="/app"
               element={
                 <ProtectedRoute>
                   <AppLayout />
                 </ProtectedRoute>
               }
             >
+              <Route index element={<Navigate to="/app/dashboard" replace />} />
               <Route path="dashboard" element={<DashboardPage />} />
               <Route path="content" element={<ContentListPage />} />
               <Route path="studio" element={<StudioPage />} />
@@ -65,7 +67,7 @@ export function App() {
                 }
               />
             </Route>
-            <Route path="*" element={<Navigate to="/dashboard" replace />} />
+            <Route path="*" element={<Navigate to="/app/dashboard" replace />} />
           </Routes>
         </BrowserRouter>
       </AuthProvider>

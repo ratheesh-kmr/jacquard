@@ -60,7 +60,7 @@ export function AppLayout() {
               {user?.role}
             </span>
             <NavLink
-              to="/profile"
+              to="/app/profile"
               className="rounded-full bg-surface-container px-3 py-1.5 text-label-md text-on-surface hover:bg-surface-container-high"
             >
               {user?.name?.split(' ')[0] || 'Profile'}
