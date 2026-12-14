@@ -35,7 +35,7 @@ async function logUsage({ userId, feature, model, inputTokens = 0, outputTokens 
 }
 
 export function isAiMockMode() {
-  return env.AI_MOCK === 'true' || !env.GEMINI_API_KEY;
+  return env.NODE_ENV === 'test' || env.AI_MOCK === 'true' || !env.GEMINI_API_KEY;
 }
 
 export async function generateStructured({

@@ -8,7 +8,8 @@ import { Modal } from '../components/ui/Modal';
 import { Input } from '../components/ui/Input';
 import { LoadingState, ErrorState } from '../components/ui/States';
 
-const MOCK_PLATFORMS = new Set(['x', 'instagram', 'facebook', 'ghost', 'wordpress']);
+const PLATFORM_ORDER = ['linkedin', 'devto', 'instagram', 'facebook', 'x', 'ghost', 'wordpress'];
+const MOCK_PLATFORMS = new Set(['instagram', 'facebook', 'x', 'ghost', 'wordpress']);
 const PLATFORM_LABELS = {
   linkedin: 'LinkedIn',
   devto: 'DEV.to',
@@ -72,7 +73,11 @@ export function IntegrationsPage() {
   if (isLoading) return <LoadingState label="Loading integrations..." />;
   if (error) return <ErrorState message={error.message} onRetry={refetch} />;
 
-  const accounts = data?.accounts || [];
+  const accounts = [...(data?.accounts || [])].sort((a, b) => {
+    const ai = PLATFORM_ORDER.indexOf(a.platform);
+    const bi = PLATFORM_ORDER.indexOf(b.platform);
+    return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
+  });
   const isDev = Boolean(data?.isDev);
 
   return (
@@ -97,8 +102,13 @@ export function IntegrationsPage() {
             <Card key={acc._id} className="flex flex-col justify-between gap-4">
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-display text-title-md text-on-surface">
+                  <h3 className="font-display text-title-md text-on-surface flex items-center gap-2">
                     {PLATFORM_LABELS[acc.platform] || acc.name}
+                    {MOCK_PLATFORMS.has(acc.platform) && (
+                      <span className="rounded-full bg-surface-container-high px-2 py-0.5 text-[10px] font-medium text-on-surface-variant">
+                        Demo
+                      </span>
+                    )}
                   </h3>
                   <StatusBadge status={acc.status} />
                 </div>
