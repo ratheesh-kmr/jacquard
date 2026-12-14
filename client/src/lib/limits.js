@@ -5,7 +5,8 @@ export const PLATFORM_LIMITS = {
   linkedin: { label: 'LinkedIn', maxChars: 3000, maxMedia: 9, maxMediaSizeMB: 10, maxHashtags: 30, requiresMedia: false },
   instagram: { label: 'Instagram', maxChars: 2200, maxMedia: 10, maxMediaSizeMB: 8, maxHashtags: 30, requiresMedia: true },
   facebook: { label: 'Facebook', maxChars: 63206, maxMedia: 10, maxMediaSizeMB: 10, maxHashtags: 30, requiresMedia: false },
-  wordpress: { label: 'WordPress', maxChars: 100000, maxMedia: 50, maxMediaSizeMB: 20, maxHashtags: 50, requiresMedia: false },
+  devto: { label: 'DEV.to', maxChars: 100000, maxMedia: 50, maxMediaSizeMB: 20, maxHashtags: 4, requiresMedia: false },
+  ghost: { label: 'Ghost', maxChars: 100000, maxMedia: 50, maxMediaSizeMB: 20, maxHashtags: 50, requiresMedia: false },
 };
 
 export function countHashtags(text = '') {

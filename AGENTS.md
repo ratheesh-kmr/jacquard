@@ -35,9 +35,17 @@ Tests: Vitest + Supertest + mongodb-memory-server.
 - After each step passes its tests: update docs/PROGRESS.md and git commit.
   Confirm .env is in .gitignore before the first commit.
 
-## Always ask first
-- Deleting files or folders, dropping or clearing database data.
-- git push, reset --hard, clean, or rewriting history.
-- Global installs, admin/sudo commands, changes outside this project.
-- Deploying, paid services, or publishing a real post.
+## AUTONOMY
+- Work to completion without asking permission. Run, test, fix and commit
+  yourself. Choose sensible defaults and record them in docs/DECISIONS.md.
+- Never: delete files outside this project, drop a database, git push, rewrite
+  history, buy anything, or turn off the dry-run/draft switches.
+- Stop only for a missing credential. Ask for all of them once, and continue
+  unblocked work. I type secrets into server/.env; never print them.
+
+## UI
+- design/ is the source of truth. Copy its layout and Tailwind classes exactly.
+  Where screens differ, follow that screen's own code.html.
+- Every data view has loading, empty, error and success states in the same style.
+- Check at 1440, 768 and 390px: no overlap or sideways scrolling.
 
