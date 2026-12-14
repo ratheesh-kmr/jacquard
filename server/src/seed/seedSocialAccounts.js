@@ -5,7 +5,7 @@ const DEMO_ACCOUNTS = [
   { platform: 'linkedin', name: 'Jacquard.Ai Company', handle: 'jacquard-ai', status: 'connected' },
   { platform: 'instagram', name: 'Jacquard Studio', handle: '@jacquard.studio', status: 'connected' },
   { platform: 'facebook', name: 'Jacquard Page', handle: 'JacquardAI', status: 'connected' },
-  { platform: 'wordpress', name: 'Jacquard Engineering Blog', handle: 'blog.jacquard.ai', status: 'connected' },
+  { platform: 'devto', name: 'Jacquard Engineering Blog', handle: 'jacquard_ai', status: 'connected' },
 ];
 
 export async function ensureDemoSocialAccounts() {

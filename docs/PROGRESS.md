@@ -40,3 +40,9 @@
 - **LinkedIn & DEV.to**: `linkedinConnector.js` (`openid profile w_member_social`, `LINKEDIN_DRY_RUN=true`, `'unavailable'` metrics) and `devtoConnector.js` (Forem API v1, `DEVTO_DRAFT_MODE=true`, HTML->Markdown, `/api/articles/me/published` & `/unpublished`, copy reply).
 - **Routes & UI**: `server/src/routes/integrations.js`, `client/src/pages/IntegrationsPage.jsx` (cards, statuses, Reconnect, disconnect modal, DEV.to API key modal, dev mock switch).
 - **Tests**: `server/tests/connectors.test.js` + existing suites (11/11 passing); `client` production build passing.
+
+## Step 9: Publishing Worker, Calendar & Dashboard Counts (Prompt 4 of 7)
+- **Worker & Publisher**: `server/src/worker.js` (30s tick), `server/src/services/publisher.js` (atomic `findOneAndUpdate` claim with lock expiry, stale lock `needs_check` recovery, approval/version/account re-checks, `linkedArticleId` blog dependency wait, rate-limit `retryAfter`, transient backoff 1/5/15/60m, auth error account expiry + reconnect notification, per-target failure isolation).
+- **Calendar & Dashboard APIs**: `server/src/routes/calendar.js` (`GET /api/calendar`, `PATCH /api/calendar/targets/:targetId/reschedule` with Luxon UTC/timezone + past-date block, `POST /api/calendar/targets/:targetId/retry`, `GET /api/calendar/dashboard-counts`).
+- **UI**: `client/src/pages/CalendarPage.jsx`, `client/src/components/calendar/{CalendarViews,CalendarDetailModal}.jsx` (Month/Week/Day views, drag-and-drop with drop highlight & rollback, platform/type filters, Quick create, status badges, detail modal with per-platform error & Retry), `client/src/pages/DashboardPage.jsx` (real publishing counts).
+- **Tests**: `server/tests/publisherAndCalendar.test.js` + existing suites (15/15 passing); `client` production build passing.
