@@ -32,3 +32,11 @@
 - **Routes**: `/api/content` (CRUD, upload, submit, approve, reject, schedule), `/api/social-accounts`, `/api/limits`, `/api/notifications`.
 - **Client**: `ContentListPage`, `StudioPage` (composer, per-platform overrides, live preview & counters, blocked-submit banner, history timeline), `ApprovalsPage`, `NotificationsBell`.
 - **Tests**: `server/tests/contentWorkflow.test.js` + `authAndBrand.test.js` (7/7 passing); `client` production build passing.
+
+## Step 8: Connectors, LinkedIn, DEV.to & Integrations UI (Prompt 3 of 7)
+- **WordPress -> DEV.to**: Replaced WordPress with DEV.to across `limits.js`, `PublishTarget`, `SocialAccount`, `seedSocialAccounts.js`, `BlogManagerPage.jsx`, and mocks.
+- **Connector Interface & Crypto**: `server/src/connectors/{base,errors,crypto,registry}.js` (AES-256-GCM token encryption, HMAC-SHA256 signed OAuth state, typed errors).
+- **Mock Connectors**: `server/src/connectors/mockConnector.js` for `x`, `instagram`, `facebook`, `ghost` with dev-only simulation switch (`success`, `expired`, `rate_limit`, `server_error`).
+- **LinkedIn & DEV.to**: `linkedinConnector.js` (`openid profile w_member_social`, `LINKEDIN_DRY_RUN=true`, `'unavailable'` metrics) and `devtoConnector.js` (Forem API v1, `DEVTO_DRAFT_MODE=true`, HTML->Markdown, `/api/articles/me/published` & `/unpublished`, copy reply).
+- **Routes & UI**: `server/src/routes/integrations.js`, `client/src/pages/IntegrationsPage.jsx` (cards, statuses, Reconnect, disconnect modal, DEV.to API key modal, dev mock switch).
+- **Tests**: `server/tests/connectors.test.js` + existing suites (11/11 passing); `client` production build passing.

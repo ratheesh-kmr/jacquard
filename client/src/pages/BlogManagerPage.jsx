@@ -10,7 +10,7 @@ export function BlogManagerPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="font-display text-headline-lg">Blog Manager</h1>
-          <p className="text-body-md text-on-surface-variant">Long-form articles and WordPress CMS sync.</p>
+          <p className="text-body-md text-on-surface-variant">Long-form articles and DEV.to CMS sync.</p>
         </div>
         <Link to="/studio"><Button>New Article</Button></Link>
       </div>
