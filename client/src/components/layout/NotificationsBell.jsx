@@ -48,7 +48,6 @@ export function NotificationsBell() {
         aria-label="Notifications"
       >
         <Bell className="h-4 w-4" />
-        <span className="hidden md:inline">Notifications</span>
         {unread > 0 && (
           <span className="rounded-full bg-primary px-1.5 py-0.5 text-[11px] font-semibold text-white">
             {unread}
