@@ -36,7 +36,7 @@ export function BlogManagerPage() {
   const handleOutline = () =>
     run('outline', async () => {
       if (!brief.trim()) return addToast('Enter a blog brief first', 'error');
-      const res = await api.post('/api/ai/blog/outline', { brief, keyword });
+      const res = await api.post('/api/ai/blog/outline', { brief: brief || title, title, keyword });
       setTitle(res.data.title);
       setSections(res.data.sections || []);
       addToast('Generated editable outline', 'success');

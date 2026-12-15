@@ -34,9 +34,7 @@ export function AppLayout() {
       <header className="sticky top-4 z-40 mx-auto max-w-[1440px] px-4 sm:px-6">
         <div className="glass-panel flex items-center justify-between gap-3 rounded-full px-4 py-2.5 shadow-sm">
           <div className="flex items-center gap-2.5 shrink-0">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-emerald-accent to-primary text-white shadow-sm">
-              <span className="material-symbols-outlined text-[18px]">auto_awesome</span>
-            </div>
+            <img src="/logo.jpg" alt="Jacquard.Ai" className="h-8 w-8 rounded-full object-cover shadow-sm" />
             <span className="font-display text-base font-semibold tracking-tight">Jacquard.Ai</span>
           </div>
 

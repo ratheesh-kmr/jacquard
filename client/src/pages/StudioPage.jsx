@@ -570,9 +570,14 @@ export function StudioPage() {
                 <List className="h-4 w-4" />
               </button>
             </div>
-            <span className="rounded-full bg-secondary-container px-2.5 py-1 text-xs font-medium tabular-nums text-on-secondary-container">
-              Readability: 92/100
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="rounded-full bg-secondary-container px-2.5 py-1 text-xs font-medium tabular-nums text-on-secondary-container">
+                Readability: 92/100
+              </span>
+              <span className="rounded-full bg-emerald-soft px-2.5 py-1 text-xs font-medium tabular-nums text-primary">
+                Plagiarism: 0%
+              </span>
+            </div>
           </div>
 
           <input

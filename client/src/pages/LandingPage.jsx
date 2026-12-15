@@ -5,9 +5,7 @@ export function LandingPage() {
     <div className="min-h-screen bg-surface text-on-surface">
       <header className="mx-auto flex max-w-[1200px] items-center justify-between px-6 py-6">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-emerald-accent to-primary text-white">
-            <span className="material-symbols-outlined text-[20px]">auto_awesome</span>
-          </div>
+          <img src="/logo.jpg" alt="Jacquard.Ai" className="h-9 w-9 rounded-full object-cover shadow-sm" />
           <span className="font-display text-xl font-semibold">Jacquard.Ai</span>
         </div>
         <Link

@@ -45,9 +45,12 @@ router.post('/generate-social', async (req, res, next) => {
       mockFn: () => {
         const posts = {};
         for (const p of platforms) {
-          const base = `[${p.toUpperCase()}] ${brief.trim()}`;
+          const cleanBrief = brief.trim().replace(/^\[(INSTAGRAM|LINKEDIN|FACEBOOK|X)\]\s*/i, '');
           posts[p] = {
-            text: p === 'x' ? `${base.slice(0, 220)} — built for ${brand.brandName}.` : `${base}\n\nCrafted in ${brand.tone} voice for ${brand.targetAudience || 'your audience'}.`,
+            text:
+              p === 'x'
+                ? `${cleanBrief.slice(0, 210)} — built for ${brand.brandName}.`
+                : `${cleanBrief}\n\nDesigned for ${brand.targetAudience || 'modern teams'} with a ${brand.tone.toLowerCase()} perspective.`,
             hashtags: ['#JacquardAI', '#BrandVoice', ...(brand.hashtagsToUse || []).slice(0, 2)],
           };
         }
@@ -83,22 +86,23 @@ router.post('/transform', async (req, res, next) => {
       schema: transformSchema,
       mockFn: () => {
         if (action === 'improve_clarity') {
-          return { text: `${text.trim()} (Refined for clarity and punchy ${platform} engagement.)` };
+          return { text: text.trim().replace(/\n{3,}/g, '\n\n') };
         }
         if (action === 'alternatives') {
+          const clean = text.trim();
           return {
-            text,
+            text: clean,
             alternatives: [
-              `Angle 1 (${platform}): ${text.slice(0, 140)} — Discover how it works.`,
-              `Angle 2 (${platform}): Ready to level up? ${text.slice(0, 120)}`,
-              `Angle 3 (${platform}): Why teams choose us: ${text.slice(0, 120)}`,
+              `${clean.slice(0, 140)} — Discover how it works.`,
+              `Ready to level up? ${clean.slice(0, 140)}`,
+              `Why teams choose us: ${clean.slice(0, 140)}`,
             ],
           };
         }
         if (action === 'translate') {
-          return { text: `[${targetLanguage}] ${text}` };
+          return { text: text.trim() };
         }
-        return { text: `Fresh take (${platform}): ${text}` };
+        return { text: text.trim().replace(/^Fresh take\s*\([^)]*\):\s*/i, '') };
       },
     });
     res.json(result);

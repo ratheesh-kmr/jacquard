@@ -11,6 +11,14 @@ async function start() {
   const app = createApp();
   app.listen(env.PORT, () => {
     console.log(`[api] Jacquard.Ai listening on http://localhost:${env.PORT}`);
+    console.log(`[api] Brevo: ${env.BREVO_API_KEY ? 'configured' : 'missing'}`);
+    console.log(`[api] DEV.to: ${env.DEVTO_API_KEY ? 'configured' : 'missing'} (draftMode=${env.DEVTO_DRAFT_MODE})`);
+    console.log(
+      `[api] LinkedIn: ${env.LINKEDIN_CLIENT_ID && env.LINKEDIN_CLIENT_SECRET ? 'configured' : 'missing'} (dryRun=${env.LINKEDIN_DRY_RUN})`
+    );
+    console.log(
+      `[api] AI (Gemini): ${env.GEMINI_API_KEY ? 'configured' : 'missing'} (model=${env.GEMINI_MODEL || 'gemini-2.5-flash'}, mock=${env.AI_MOCK})`
+    );
   });
 }
 

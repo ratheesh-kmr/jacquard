@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { SocialAccount } from '../models/SocialAccount.js';
+import { ensureDemoSocialAccounts } from '../seed/seedSocialAccounts.js';
 import { getConnector } from '../connectors/registry.js';
 import { signOAuthState, verifyOAuthState } from '../connectors/crypto.js';
 import { getMockMode, setMockMode } from '../connectors/mockConnector.js';
@@ -12,6 +13,7 @@ router.use(requireAuth);
 
 router.get('/', requireRole('admin', 'manager'), async (_req, res, next) => {
   try {
+    await ensureDemoSocialAccounts();
     const accounts = await SocialAccount.find().sort({ platform: 1, name: 1 }).lean();
     const enriched = accounts.map((a) => ({
       ...a,
