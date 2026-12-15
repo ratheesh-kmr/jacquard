@@ -3,14 +3,14 @@ import { useAuth } from '../../context/AuthContext';
 import { NotificationsBell } from './NotificationsBell';
 
 const NAV_ITEMS = [
-  { to: '/dashboard', label: 'Overview', roles: ['admin', 'manager', 'creator'] },
-  { to: '/studio', label: 'Content Studio', roles: ['admin', 'manager', 'creator'] },
-  { to: '/calendar', label: 'Calendar', roles: ['admin', 'manager', 'creator'] },
-  { to: '/blog', label: 'Blog Manager', roles: ['admin', 'manager', 'creator'] },
-  { to: '/integrations', label: 'Social Accounts', roles: ['admin', 'manager'] },
-  { to: '/analytics', label: 'Analytics', roles: ['admin', 'manager', 'creator'] },
-  { to: '/approvals', label: 'Team & Approvals', roles: ['admin', 'manager', 'creator'] },
-  { to: '/brand', label: 'Brand Settings', roles: ['admin', 'manager', 'creator'] },
+  { to: '/app/dashboard', label: 'Overview', roles: ['admin', 'manager', 'creator'] },
+  { to: '/app/studio', label: 'Content Studio', roles: ['admin', 'manager', 'creator'] },
+  { to: '/app/calendar', label: 'Calendar', roles: ['admin', 'manager', 'creator'] },
+  { to: '/app/blog', label: 'Blog Manager', roles: ['admin', 'manager', 'creator'] },
+  { to: '/app/integrations', label: 'Social Accounts', roles: ['admin', 'manager'] },
+  { to: '/app/analytics', label: 'Analytics', roles: ['admin', 'manager', 'creator'] },
+  { to: '/app/approvals', label: 'Team & Approvals', roles: ['admin', 'manager', 'creator'] },
+  { to: '/app/brand', label: 'Brand Settings', roles: ['admin', 'manager', 'creator'] },
 ];
 
 export function AppLayout() {
