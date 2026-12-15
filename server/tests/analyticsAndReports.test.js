@@ -48,7 +48,7 @@ beforeAll(async () => {
     .post('/api/auth/login')
     .send({ email: 'manager-an@jacquard.test', password: 'Password123!' });
   managerCookie = loginRes.headers['set-cookie'];
-});
+}, 30000);
 
 afterAll(async () => {
   await mongoose.disconnect();

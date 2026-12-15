@@ -1,5 +1,17 @@
+import crypto from 'node:crypto';
 import { PublishTarget } from '../models/PublishTarget.js';
 import { AuditLog } from '../models/AuditLog.js';
+
+export function computeContentHash(content = {}) {
+  const payload = JSON.stringify({
+    title: content.title || '',
+    body: content.body || '',
+    platformVariants: content.platformVariants || {},
+    tags: content.tags || [],
+    media: content.media || [],
+  });
+  return crypto.createHash('sha256').update(payload).digest('hex');
+}
 
 const TRANSITIONS = {
   'draft->in_review': ['admin', 'manager', 'creator'],

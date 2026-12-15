@@ -571,12 +571,32 @@ export function StudioPage() {
               </button>
             </div>
             <div className="flex items-center gap-2">
-              <span className="rounded-full bg-secondary-container px-2.5 py-1 text-xs font-medium tabular-nums text-on-secondary-container">
-                Readability: 92/100
-              </span>
-              <span className="rounded-full bg-emerald-soft px-2.5 py-1 text-xs font-medium tabular-nums text-primary">
-                Plagiarism: 0%
-              </span>
+              {(() => {
+                const text = (body || '').trim();
+                if (!text) {
+                  return (
+                    <span className="rounded-full bg-secondary-container px-2.5 py-1 text-xs font-medium tabular-nums text-on-secondary-container">
+                      Readability: --/100
+                    </span>
+                  );
+                }
+                const words = text.split(/\s+/).filter(Boolean);
+                const sentences = text.split(/[.!?]+/).filter((s) => s.trim().length > 0).length || 1;
+                const syllables = words.reduce((acc, w) => {
+                  const clean = w.toLowerCase().replace(/[^a-z]/g, '');
+                  if (!clean) return acc;
+                  const matches = clean.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, '').match(/[aeiouy]{1,2}/g);
+                  return acc + (matches ? matches.length : 1);
+                }, 0);
+                const score = Math.round(
+                  Math.max(0, Math.min(100, 206.835 - 1.015 * (words.length / sentences) - 84.6 * (syllables / Math.max(1, words.length))))
+                );
+                return (
+                  <span className="rounded-full bg-secondary-container px-2.5 py-1 text-xs font-medium tabular-nums text-on-secondary-container">
+                    Readability: {score}/100
+                  </span>
+                );
+              })()}
             </div>
           </div>
 

@@ -4,6 +4,7 @@ import { AuthExpiredError, RateLimitError, TransientError, PermanentError } from
 import { getConnector } from '../src/connectors/registry.js';
 import { setMockMode } from '../src/connectors/mockConnector.js';
 import { htmlToMarkdown } from '../src/connectors/devtoConnector.js';
+import { env } from '../src/config/env.js';
 
 describe('Connectors, Crypto, Mocks, LinkedIn & DEV.to', () => {
   beforeEach(() => {
@@ -47,16 +48,22 @@ describe('Connectors, Crypto, Mocks, LinkedIn & DEV.to', () => {
   });
 
   it('validates LinkedIn dry-run publishing and unavailable metrics', async () => {
-    const li = getConnector('linkedin');
-    const url = await li.getAuthUrl('state123');
-    expect(url).toContain('openid+profile+w_member_social');
+    const prevDryRun = env.LINKEDIN_DRY_RUN;
+    env.LINKEDIN_DRY_RUN = 'true';
+    try {
+      const li = getConnector('linkedin');
+      const url = await li.getAuthUrl('state123');
+      expect(url).toContain('openid+profile+w_member_social');
 
-    const res = await li.publish({ handle: 'jacquard-ai' }, { text: 'LinkedIn update' });
-    expect(res.simulated).toBe(true);
-    expect(res.externalId).toMatch(/^urn:li:share:simulated_/);
+      const res = await li.publish({ handle: 'jacquard-ai' }, { text: 'LinkedIn update' });
+      expect(res.simulated).toBe(true);
+      expect(res.externalId).toMatch(/^urn:li:share:simulated_/);
 
-    const metrics = await li.fetchMetrics({}, res.externalId);
-    expect(metrics.impressions).toBe('unavailable');
+      const metrics = await li.fetchMetrics({}, res.externalId);
+      expect(metrics.impressions).toBe('unavailable');
+    } finally {
+      env.LINKEDIN_DRY_RUN = prevDryRun;
+    }
   });
 
   it('converts HTML to markdown and publishes DEV.to draft via Forem API v1', async () => {

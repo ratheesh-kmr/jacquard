@@ -2,11 +2,13 @@ import mongoose from 'mongoose';
 import { env } from './config/env.js';
 import { createApp } from './app.js';
 import { seedAdmin } from './seed/seedAdmin.js';
+import { seedMockData } from './seed/seedMockData.js';
 
 async function start() {
   await mongoose.connect(env.MONGO_URI);
   console.log('[api] Connected to MongoDB');
   await seedAdmin();
+  await seedMockData();
 
   const app = createApp();
   app.listen(env.PORT, () => {
