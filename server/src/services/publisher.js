@@ -2,7 +2,9 @@ import { Content } from '../models/Content.js';
 import { PublishTarget } from '../models/PublishTarget.js';
 import { SocialAccount } from '../models/SocialAccount.js';
 import { Notification } from '../models/Notification.js';
+import { User } from '../models/User.js';
 import { getConnector } from '../connectors/registry.js';
+import { computeContentHash, deriveContentStatus } from './workflow.js';
 
 const BACKOFF_MINUTES = [1, 5, 15, 60];
 
@@ -48,14 +50,9 @@ export async function claimNextTarget({ now = new Date(), workerId = 'worker-1',
 export async function syncContentStatus(contentId) {
   const targets = await PublishTarget.find({ contentId, status: { $ne: 'cancelled' } });
   if (!targets.length) return;
-  const allPublished = targets.every((t) => t.status === 'published');
-  const anyActive = targets.some((t) => ['pending', 'scheduled', 'publishing'].includes(t.status));
-  const anyFailed = targets.some((t) => ['failed', 'needs_check'].includes(t.status));
-
-  if (allPublished) {
-    await Content.findByIdAndUpdate(contentId, { status: 'published' });
-  } else if (!anyActive && anyFailed) {
-    await Content.findByIdAndUpdate(contentId, { status: 'failed' });
+  const nextStatus = deriveContentStatus(targets);
+  if (nextStatus) {
+    await Content.findByIdAndUpdate(contentId, { status: nextStatus });
   }
 }
 
@@ -81,15 +78,23 @@ async function handlePublishError(target, account, content, err, now) {
     target.status = 'failed';
     target.lastError = err.message || 'Authentication error';
     await SocialAccount.findByIdAndUpdate(account._id, { status: 'expired' });
-    if (content?.createdBy) {
-      await Notification.create({
-        userId: content.createdBy,
-        type: 'account_reconnect',
-        title: `Reconnect ${account.platform}`,
-        message: `${account.name} (${account.platform}) token expired. Please reconnect in Social Accounts.`,
-        link: '/integrations',
-      });
+    const recipients = await User.find({ role: { $in: ['admin', 'manager'] }, active: true }).select('_id');
+    const recipientIds = new Set(recipients.map((u) => String(u._id)));
+    if (content?.createdBy) recipientIds.add(String(content.createdBy));
+    if (recipientIds.size > 0) {
+      await Notification.insertMany(
+        [...recipientIds].map((userId) => ({
+          userId,
+          type: 'account_reconnect',
+          title: `Reconnect ${account.platform}`,
+          message: `${account.name} (${account.platform}) token expired. Please reconnect in Social Accounts.`,
+          link: '/integrations',
+        }))
+      );
     }
+  } else if (code === 'CONTENT_REJECTED' || err?.status === 400 || err?.status === 422) {
+    target.status = 'failed';
+    target.lastError = err?.message || 'Content rejected by platform';
   } else {
     target.status = 'needs_check';
     target.lastError = err?.message || 'Unknown outcome after sending; verify on platform.';
@@ -102,16 +107,18 @@ async function handlePublishError(target, account, content, err, now) {
 
 export async function processTarget(target, { now = new Date() } = {}) {
   const content = await Content.findById(target.contentId);
-  const validStatus = content && ['approved', 'scheduled'].includes(content.status);
+  const validStatus = content && ['approved', 'scheduled', 'publishing'].includes(content.status);
   const validVersion = content && content.approvedVersion != null && content.approvedVersion === content.version;
+  const validHash = !content?.approvedHash || content.approvedHash === computeContentHash(content);
 
-  if (!validStatus || !validVersion) {
-    target.status = 'cancelled';
-    target.lastError = 'Content is not approved or version changed.';
+  if (!validStatus || !validVersion || !validHash) {
+    target.status = 'failed';
+    target.lastError = 'Not approved / modified';
     target.lockedUntil = null;
     target.lockedBy = null;
     await target.save();
-    return { outcome: 'cancelled' };
+    await syncContentStatus(target.contentId);
+    return { outcome: 'failed', reason: 'Not approved / modified' };
   }
 
   if (content.linkedArticleId) {
@@ -142,14 +149,20 @@ export async function processTarget(target, { now = new Date() } = {}) {
   await target.save();
 
   try {
+    const idempotencyKey = target.idempotencyKey || String(target._id);
+    if (!target.idempotencyKey) {
+      target.idempotencyKey = idempotencyKey;
+    }
     const result = await connector.publish({
       account,
       content,
       text: target.text || content.body,
       media: content.media || [],
+      idempotencyKey,
     });
     target.status = 'published';
     target.externalId = result?.externalId || `ext_${Date.now()}`;
+    target.externalUrl = result?.url || result?.externalUrl || null;
     target.lastError = null;
     target.lockedUntil = null;
     target.lockedBy = null;

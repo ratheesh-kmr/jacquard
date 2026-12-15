@@ -79,7 +79,7 @@ export function ApprovalsPage() {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2">
-                    <Link to={`/studio/${item._id}`} className="font-medium text-on-surface hover:text-primary">
+                    <Link to={`/app/${user?.role || 'creator'}/studio/${item._id}`} className="font-medium text-on-surface hover:text-primary">
                       {item.title || 'Untitled'}
                     </Link>
                     <StatusBadge status={item.status} />

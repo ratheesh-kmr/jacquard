@@ -167,7 +167,7 @@ describe('Content, Workflow & Platform Limits', () => {
 
   it('derives parent status from publish targets', () => {
     expect(deriveContentStatus([{ status: 'published' }, { status: 'published' }])).toBe('published');
-    expect(deriveContentStatus([{ status: 'published' }, { status: 'failed' }])).toBe('failed');
+    expect(deriveContentStatus([{ status: 'published' }, { status: 'failed' }])).toBe('partially_published');
     expect(deriveContentStatus([{ status: 'scheduled' }, { status: 'failed' }])).toBe('scheduled');
   });
 });

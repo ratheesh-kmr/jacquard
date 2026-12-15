@@ -1,5 +1,17 @@
+import crypto from 'node:crypto';
 import { PublishTarget } from '../models/PublishTarget.js';
 import { AuditLog } from '../models/AuditLog.js';
+
+export function computeContentHash(content) {
+  const payload = JSON.stringify({
+    type: content.type || 'post',
+    title: content.title || '',
+    body: content.body || '',
+    slug: content.slug || '',
+    media: (content.media || []).map((m) => ({ url: m.url, filename: m.filename, mimeType: m.mimeType, size: m.size })),
+  });
+  return crypto.createHash('sha256').update(payload).digest('hex');
+}
 
 const TRANSITIONS = {
   'draft->in_review': ['admin', 'manager', 'creator'],
@@ -8,10 +20,18 @@ const TRANSITIONS = {
   'approved->scheduled': ['admin', 'manager'],
   'approved->draft': ['admin', 'manager', 'creator'],
   'scheduled->draft': ['admin', 'manager', 'creator'],
+  'scheduled->publishing': ['system', 'admin', 'manager'],
   'scheduled->published': ['system', 'admin'],
+  'scheduled->partially_published': ['system', 'admin'],
   'scheduled->failed': ['system', 'admin'],
-  'approved->published': ['system', 'admin'],
-  'approved->failed': ['system', 'admin'],
+  'publishing->published': ['system', 'admin'],
+  'publishing->partially_published': ['system', 'admin'],
+  'publishing->failed': ['system', 'admin'],
+  'approved->published': ['system', 'admin', 'manager'],
+  'approved->partially_published': ['system', 'admin', 'manager'],
+  'approved->failed': ['system', 'admin', 'manager'],
+  'failed->scheduled': ['system', 'admin', 'manager'],
+  'partially_published->scheduled': ['system', 'admin', 'manager'],
 };
 
 export function canTransition(fromStatus, toStatus, role) {
@@ -46,6 +66,7 @@ export async function transitionContent({ content, toStatus, actor, comment = ''
   content.status = toStatus;
   if (toStatus === 'approved') {
     content.approvedVersion = content.version;
+    content.approvedHash = computeContentHash(content);
   }
   await content.save();
 
@@ -77,6 +98,7 @@ export async function resetApprovalOnEdit({ content, actor }) {
     content.version += 1;
     content.status = 'draft';
     content.approvedVersion = null;
+    content.approvedHash = null;
     await PublishTarget.updateMany(
       { contentId: content._id, status: { $in: ['pending', 'scheduled'] } },
       { $set: { status: 'cancelled' } }
@@ -100,13 +122,19 @@ export function deriveContentStatus(targets) {
   const active = targets.filter((t) => t.status !== 'cancelled');
   if (active.length === 0) return null;
 
-  const allPublished = active.every((t) => t.status === 'published');
-  if (allPublished) return 'published';
+  const publishedCount = active.filter((t) => t.status === 'published').length;
+  if (publishedCount === active.length) return 'published';
 
-  const anyPending = active.some((t) => ['pending', 'scheduled', 'publishing'].includes(t.status));
-  const anyFailed = active.some((t) => t.status === 'failed');
+  const anyPublishing = active.some((t) => t.status === 'publishing');
+  if (anyPublishing) return 'publishing';
 
-  if (!anyPending && anyFailed) return 'failed';
+  const anyPending = active.some((t) => ['pending', 'scheduled'].includes(t.status));
   if (anyPending) return 'scheduled';
+
+  if (publishedCount > 0) return 'partially_published';
+
+  const anyFailed = active.some((t) => ['failed', 'needs_check'].includes(t.status));
+  if (anyFailed) return 'failed';
+
   return null;
 }

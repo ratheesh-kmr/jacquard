@@ -24,6 +24,8 @@ const publishTargetSchema = new mongoose.Schema(
     lockedBy: { type: String, default: null },
     sentAt: { type: Date, default: null },
     externalId: { type: String, default: null },
+    externalUrl: { type: String, default: null },
+    idempotencyKey: { type: String, default: null },
     lastError: { type: String, default: null },
   },
   { timestamps: true }

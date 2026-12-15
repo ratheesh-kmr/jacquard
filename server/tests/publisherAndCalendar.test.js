@@ -93,9 +93,9 @@ describe('Publishing Worker & Calendar DST', () => {
     });
 
     const res = await runWorkerTick({ workerId: 'worker-test' });
-    expect(res.outcome).toBe('cancelled');
+    expect(res.outcome).toBe('failed');
     const updated = await PublishTarget.findById(target._id);
-    expect(updated.status).toBe('cancelled');
+    expect(updated.status).toBe('failed');
   });
 
   it('isolates failures so one platform failing does not stop others', async () => {
