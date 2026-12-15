@@ -50,6 +50,7 @@ router.post('/upload', upload.single('image'), (req, res) => {
 router.get('/', async (req, res, next) => {
   try {
     const filter = {};
+    if (req.user.role === 'creator') filter.createdBy = req.user._id;
     if (req.query.status) filter.status = req.query.status;
     if (req.query.type) filter.type = req.query.type;
     if (req.query.search) {
@@ -72,6 +73,9 @@ router.get('/:id', async (req, res, next) => {
   try {
     const content = await Content.findById(req.params.id).populate('createdBy', 'name email role');
     if (!content) return res.status(404).json({ error: 'Content not found' });
+    if (req.user.role === 'creator' && String(content.createdBy?._id || content.createdBy) !== String(req.user._id)) {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
     const targets = await PublishTarget.find({ contentId: content._id, status: { $ne: 'cancelled' } })
       .populate('accountId', 'platform name handle');
     const auditLogs = await AuditLog.find({ entityType: 'content', entityId: content._id })
@@ -139,6 +143,9 @@ router.patch('/:id', async (req, res, next) => {
   try {
     const content = await Content.findById(req.params.id);
     if (!content) return res.status(404).json({ error: 'Content not found' });
+    if (req.user.role === 'creator' && String(content.createdBy) !== String(req.user._id)) {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
 
     const { title, body, media, type, targets } = req.body;
     const nextBody = body !== undefined ? body : content.body;

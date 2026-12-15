@@ -10,7 +10,7 @@ const router = Router();
 
 router.use(requireAuth);
 
-router.get('/', async (_req, res, next) => {
+router.get('/', requireRole('admin', 'manager'), async (_req, res, next) => {
   try {
     const accounts = await SocialAccount.find().sort({ platform: 1, name: 1 }).lean();
     const enriched = accounts.map((a) => ({
@@ -73,7 +73,7 @@ router.get('/:platform/callback', async (req, res, next) => {
   }
 });
 
-router.post('/:id/disconnect', requireRole('admin', 'manager'), async (req, res, next) => {
+router.post('/:id/disconnect', requireRole('admin'), async (req, res, next) => {
   try {
     const account = await SocialAccount.findByIdAndUpdate(
       req.params.id,
@@ -94,7 +94,7 @@ router.post('/:id/disconnect', requireRole('admin', 'manager'), async (req, res,
   }
 });
 
-router.post('/:platform/mock-mode', requireRole('admin', 'manager'), (req, res, next) => {
+router.post('/:platform/mock-mode', requireRole('admin'), (req, res, next) => {
   try {
     const { platform } = req.params;
     const { mode } = req.body || {};

@@ -5,7 +5,7 @@ const TRANSITIONS = {
   'draft->in_review': ['admin', 'manager', 'creator'],
   'in_review->approved': ['admin', 'manager'],
   'in_review->draft': ['admin', 'manager'], // rejection (requires comment)
-  'approved->scheduled': ['admin', 'manager', 'creator'],
+  'approved->scheduled': ['admin', 'manager'],
   'approved->draft': ['admin', 'manager', 'creator'],
   'scheduled->draft': ['admin', 'manager', 'creator'],
   'scheduled->published': ['system', 'admin'],
@@ -31,8 +31,8 @@ export async function transitionContent({ content, toStatus, actor, comment = ''
     throw err;
   }
 
-  if (toStatus === 'approved' && role === 'creator') {
-    const err = new Error('Creators cannot approve their own work');
+  if (toStatus === 'approved' && (role === 'creator' || String(content.createdBy) === String(actor._id))) {
+    const err = new Error('Users cannot approve their own content');
     err.status = 403;
     throw err;
   }

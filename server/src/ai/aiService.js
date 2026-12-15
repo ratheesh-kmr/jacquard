@@ -100,5 +100,10 @@ export async function generateStructured({
     status: 'error',
     errorMessage: lastError?.message || 'AI generation failed',
   });
+  if (mockFn) {
+    const mockResult = await mockFn();
+    const validated = schema.parse(mockResult);
+    return { data: validated, mock: true, fallback: true, model, error: lastError?.message };
+  }
   throw lastError;
 }

@@ -1,23 +1,27 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { NotificationsBell } from './NotificationsBell';
+import { can, getWorkspaceHome } from '../../../../shared/permissions';
 
 const NAV_ITEMS = [
-  { to: '/app/dashboard', label: 'Overview', roles: ['admin', 'manager', 'creator'] },
-  { to: '/app/studio', label: 'Content Studio', roles: ['admin', 'manager', 'creator'] },
-  { to: '/app/calendar', label: 'Calendar', roles: ['admin', 'manager', 'creator'] },
-  { to: '/app/blog', label: 'Blog Manager', roles: ['admin', 'manager', 'creator'] },
-  { to: '/app/integrations', label: 'Social Accounts', roles: ['admin', 'manager'] },
-  { to: '/app/analytics', label: 'Analytics', roles: ['admin', 'manager', 'creator'] },
-  { to: '/app/approvals', label: 'Team & Approvals', roles: ['admin', 'manager', 'creator'] },
-  { to: '/app/brand', label: 'Brand Settings', roles: ['admin', 'manager', 'creator'] },
+  { path: '', label: 'Overview', permission: 'dashboard', end: true },
+  { path: 'studio', label: 'Content Studio', permission: 'studio' },
+  { path: 'calendar', label: 'Calendar', permission: 'calendar' },
+  { path: 'blog', label: 'Blog Manager', permission: 'blog' },
+  { path: 'integrations', label: 'Social Accounts', permission: 'integrations' },
+  { path: 'analytics', label: 'Analytics', permission: 'analytics' },
+  { path: 'approvals', label: 'Approvals', permission: 'approvals' },
+  { path: 'team', label: 'Team', permission: 'team' },
+  { path: 'ai-usage', label: 'AI Usage', permission: 'ai-usage' },
+  { path: 'brand', label: 'Brand Settings', permission: 'brand' },
 ];
 
 export function AppLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
-  const visibleNav = NAV_ITEMS.filter((item) => item.roles.includes(user?.role));
+  const base = getWorkspaceHome(user?.role);
+  const visibleNav = NAV_ITEMS.filter((item) => can(user?.role, item.permission));
 
   async function handleLogout() {
     await logout();
@@ -36,13 +40,14 @@ export function AppLayout() {
             <span className="font-display text-base font-semibold tracking-tight">Jacquard.Ai</span>
           </div>
 
-          <nav className="hidden xl:flex items-center gap-1 overflow-x-auto">
-            {visibleNav.map(({ to, label }) => (
+          <nav className="hidden xl:flex items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+            {visibleNav.map(({ path, label, end }) => (
               <NavLink
-                key={to}
-                to={to}
+                key={path || 'overview'}
+                to={path ? `${base}/${path}` : base}
+                end={end}
                 className={({ isActive }) =>
-                  `whitespace-nowrap rounded-full px-3.5 py-1.5 text-label-md transition-colors ${
+                  `whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
                     isActive
                       ? 'bg-primary text-on-primary shadow-sm'
                       : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
@@ -57,7 +62,7 @@ export function AppLayout() {
           <div className="flex items-center gap-2 shrink-0">
             <NotificationsBell />
             <NavLink
-              to="/app/profile"
+              to={`${base}/profile`}
               className="inline-flex items-center gap-2 rounded-full bg-surface-container px-3 py-1.5 text-label-md text-on-surface hover:bg-surface-container-high"
             >
               <span>{user?.name?.split(' ')[0] || 'Profile'}</span>

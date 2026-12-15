@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { DateTime } from 'luxon';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, requireRole } from '../middleware/auth.js';
 import { PublishTarget } from '../models/PublishTarget.js';
 import { Content } from '../models/Content.js';
 
@@ -37,7 +37,7 @@ router.get('/', async (req, res, next) => {
   }
 });
 
-router.patch('/targets/:targetId/reschedule', async (req, res, next) => {
+router.patch('/targets/:targetId/reschedule', requireRole('admin', 'manager'), async (req, res, next) => {
   try {
     const { scheduledAt, timezone } = req.body;
     if (!scheduledAt) {
@@ -69,7 +69,7 @@ router.patch('/targets/:targetId/reschedule', async (req, res, next) => {
   }
 });
 
-router.post('/targets/:targetId/retry', async (req, res, next) => {
+router.post('/targets/:targetId/retry', requireRole('admin', 'manager'), async (req, res, next) => {
   try {
     const target = await PublishTarget.findById(req.params.targetId);
     if (!target) return res.status(404).json({ error: 'Target not found' });
