@@ -8,6 +8,7 @@ import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { LoadingState, EmptyState } from '../components/ui/States';
+import { TeamPage } from './TeamPage';
 
 export function ApprovalsPage() {
   const { user } = useAuth();
@@ -123,6 +124,12 @@ export function ApprovalsPage() {
               )}
             </Card>
           ))}
+        </div>
+      )}
+
+      {user?.role === 'admin' && (
+        <div className="pt-6 border-t border-outline-variant/40">
+          <TeamPage />
         </div>
       )}
     </div>

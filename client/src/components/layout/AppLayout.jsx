@@ -56,14 +56,14 @@ export function AppLayout() {
 
           <div className="flex items-center gap-2 shrink-0">
             <NotificationsBell />
-            <span className="hidden sm:inline-flex items-center rounded-full bg-emerald-soft px-3 py-1 text-label-md capitalize text-primary">
-              {user?.role}
-            </span>
             <NavLink
               to="/app/profile"
-              className="rounded-full bg-surface-container px-3 py-1.5 text-label-md text-on-surface hover:bg-surface-container-high"
+              className="inline-flex items-center gap-2 rounded-full bg-surface-container px-3 py-1.5 text-label-md text-on-surface hover:bg-surface-container-high"
             >
-              {user?.name?.split(' ')[0] || 'Profile'}
+              <span>{user?.name?.split(' ')[0] || 'Profile'}</span>
+              <span className="rounded-full bg-emerald-soft px-2 py-0.5 text-[11px] font-medium capitalize text-primary">
+                {user?.role}
+              </span>
             </NavLink>
             <button
               type="button"
