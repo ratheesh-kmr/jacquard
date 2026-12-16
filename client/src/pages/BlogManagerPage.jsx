@@ -76,8 +76,8 @@ export function BlogManagerPage() {
   });
 
   const { data: integrationsData } = useQuery({
-    queryKey: ['integrations'],
-    queryFn: () => api.get('/api/integrations'),
+    queryKey: ['social-accounts'],
+    queryFn: () => api.get('/api/social-accounts'),
   });
 
   const devtoAccount = (integrationsData?.accounts || []).find(
