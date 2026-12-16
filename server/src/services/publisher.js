@@ -3,6 +3,7 @@ import { PublishTarget } from '../models/PublishTarget.js';
 import { SocialAccount } from '../models/SocialAccount.js';
 import { Notification } from '../models/Notification.js';
 import { getConnector } from '../connectors/registry.js';
+import { syncTargetMetrics } from './metricsSync.js';
 
 const BACKOFF_MINUTES = [1, 5, 15, 60];
 
@@ -134,6 +135,11 @@ export async function processTarget(target, { now = new Date() } = {}) {
     target.lockedBy = null;
     await target.save();
     await syncContentStatus(target.contentId);
+    try {
+      await syncTargetMetrics(target, account, now);
+    } catch {
+      // Non-blocking: metrics can be synced later if platform API is unavailable or rate-limited
+    }
     return { outcome: 'failed' };
   }
 
@@ -157,6 +163,11 @@ export async function processTarget(target, { now = new Date() } = {}) {
     target.lockedBy = null;
     await target.save();
     await syncContentStatus(target.contentId);
+    try {
+      await syncTargetMetrics(target, account, now);
+    } catch {
+      // Non-blocking: metrics can be synced later if platform API is unavailable or rate-limited
+    }
     return {
       outcome: 'published',
       externalId: target.externalId,

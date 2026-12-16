@@ -44,9 +44,15 @@ export async function syncTargetMetrics(target, account, now = new Date()) {
   const defaultSource = simulated ? 'mock' : 'api';
 
   let rawMetrics = {};
-  if (connector?.getMetrics) {
+  if (connector?.fetchMetrics) {
+    rawMetrics = (await connector.fetchMetrics(account, target.externalId)) || {};
+  } else if (connector?.getMetrics) {
     rawMetrics = (await connector.getMetrics(account, target.externalId)) || {};
   }
+
+  const impressionsVal = rawMetrics.impressions ?? rawMetrics.views;
+  const reachVal = rawMetrics.reach ?? rawMetrics.views ?? rawMetrics.impressions;
+  const likesVal = rawMetrics.likes ?? rawMetrics.reactions;
 
   return MetricSnapshot.create({
     targetId: target._id,
@@ -54,9 +60,9 @@ export async function syncTargetMetrics(target, account, now = new Date()) {
     platform: target.platform,
     capturedAt: now,
     isSimulated: simulated,
-    reach: normalizeMetric(rawMetrics.reach, defaultSource),
-    impressions: normalizeMetric(rawMetrics.impressions, defaultSource),
-    likes: normalizeMetric(rawMetrics.likes, defaultSource),
+    reach: normalizeMetric(reachVal, defaultSource),
+    impressions: normalizeMetric(impressionsVal, defaultSource),
+    likes: normalizeMetric(likesVal, defaultSource),
     comments: normalizeMetric(rawMetrics.comments, defaultSource),
     shares: normalizeMetric(rawMetrics.shares, defaultSource),
     followers: normalizeMetric(rawMetrics.followers, defaultSource),

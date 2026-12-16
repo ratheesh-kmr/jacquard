@@ -120,6 +120,10 @@ describe('Analytics, Metrics Sync, Comments, A/B & Weekly Report', () => {
     expect(overview.totals.likes).toBe(10);
     expect(overview.totals.reach).toBeNull();
     expect(overview.totals.engagementRate).toBeNull();
+    expect(overview.hasData).toBe(true);
+    expect(overview.blogAnalytics).toHaveLength(1);
+    expect(overview.blogAnalytics[0].title).toBe('Real Published Post');
+    expect(overview.blogAnalytics[0].likes).toBe(10);
   });
 
   it('suggests AI comment replies and requires manager approval', async () => {

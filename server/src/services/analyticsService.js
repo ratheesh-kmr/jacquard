@@ -117,36 +117,46 @@ export async function getAnalyticsOverview(filters = {}) {
     ...summarize(snaps),
   }));
 
-  // Best content (top 5 by engagement or likes)
-  const bestContent = curr.snapshots
-    .map((s) => {
-      const c = curr.contentMap.get(String(s.contentId));
-      const likes = s.likes?.value ?? null;
-      const comments = s.comments?.value ?? null;
-      const shares = s.shares?.value ?? null;
-      const reach = s.reach?.value ?? null;
-      const engagementRate = calcEngagementRate({ likes, comments, shares, reach });
-      const score = (likes || 0) + (comments || 0) * 2 + (shares || 0) * 3;
-      return {
-        contentId: s.contentId,
-        title: c?.title || 'Untitled',
-        platform: s.platform,
-        reach,
-        impressions: s.impressions?.value ?? null,
-        likes,
-        comments,
-        shares,
-        engagementRate,
-        score,
-      };
-    })
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 5);
-
-  // Posting-time performance (by UTC hour bucket)
+  // Best content (top 5 by engagement or likes) and full per-blog/post analytics
   const targetByContentPlat = new Map(
     publishedTargets.map((t) => [`${t.contentId}:${t.platform}`, t.sentAt])
   );
+
+  const allContentAnalytics = curr.snapshots.map((s) => {
+    const c = curr.contentMap.get(String(s.contentId));
+    const likes = s.likes?.value ?? null;
+    const comments = s.comments?.value ?? null;
+    const shares = s.shares?.value ?? null;
+    const reach = s.reach?.value ?? null;
+    const impressions = s.impressions?.value ?? null;
+    const engagementRate = calcEngagementRate({ likes, comments, shares, reach });
+    const score = (likes || 0) + (comments || 0) * 2 + (shares || 0) * 3;
+    const publishedAt = targetByContentPlat.get(`${s.contentId}:${s.platform}`) || s.capturedAt;
+    return {
+      contentId: s.contentId,
+      title: c?.title || 'Untitled',
+      type: c?.type || 'post',
+      platform: s.platform,
+      publishedAt,
+      reach,
+      impressions,
+      likes,
+      comments,
+      shares,
+      engagementRate,
+      score,
+    };
+  });
+
+  const bestContent = [...allContentAnalytics]
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 5);
+
+  const blogAnalytics = [...allContentAnalytics].sort(
+    (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
+  );
+
+  // Posting-time performance (by UTC hour bucket)
   const hourBuckets = new Map();
   for (const s of curr.snapshots) {
     const sentAt = targetByContentPlat.get(`${s.contentId}:${s.platform}`) || s.capturedAt;
@@ -191,6 +201,7 @@ export async function getAnalyticsOverview(filters = {}) {
     trends,
     platformComparison,
     bestContent,
+    blogAnalytics,
     postingTimePerformance,
     audienceGrowth,
     workflowCounts,
