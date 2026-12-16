@@ -51,7 +51,8 @@ export class DevtoConnector extends BaseConnector {
     super('devto');
   }
 
-  async verifyApiKey(apiKey) {
+  async verifyApiKey(rawKey) {
+    const apiKey = String(rawKey || '').trim();
     if (!apiKey) throw new PermanentError('DEV.to API key is required');
     const res = await fetch(`${DEVTO_BASE}/users/me`, {
       headers: { 'api-key': apiKey, Accept: DEVTO_ACCEPT },
@@ -70,7 +71,7 @@ export class DevtoConnector extends BaseConnector {
   }
 
   async publish(account, post) {
-    const apiKey = decryptToken(account.apiKeyEnc);
+    const apiKey = String(decryptToken(account.apiKeyEnc) || '').trim();
     if (!apiKey) throw new AuthExpiredError('DEV.to API key missing');
 
     const title = post.title || 'Untitled Article';

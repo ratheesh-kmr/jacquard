@@ -1,6 +1,6 @@
 import { SocialAccount } from '../models/SocialAccount.js';
 import { env } from '../config/env.js';
-import { encryptToken } from '../connectors/crypto.js';
+import { decryptToken, encryptToken } from '../connectors/crypto.js';
 
 const DEMO_ACCOUNTS = [
   { platform: 'x', name: 'Jacquard Official (X)', handle: '@jacquard_ai', status: 'connected' },
@@ -20,12 +20,21 @@ export async function ensureDemoSocialAccounts() {
     linkedin.status = 'disconnected';
     await linkedin.save();
   }
-  if (env.DEVTO_API_KEY) {
+  if (env.DEVTO_API_KEY?.trim()) {
+    const envKey = env.DEVTO_API_KEY.trim();
     const devto = await SocialAccount.findOne({ platform: 'devto' }).select('+apiKeyEnc');
-    if (devto && !devto.apiKeyEnc && devto.status !== 'revoked') {
-      devto.status = 'connected';
-      devto.apiKeyEnc = encryptToken(env.DEVTO_API_KEY);
-      await devto.save();
+    if (devto && devto.status !== 'revoked') {
+      let currentKey = null;
+      try {
+        currentKey = devto.apiKeyEnc ? decryptToken(devto.apiKeyEnc) : null;
+      } catch {
+        currentKey = null;
+      }
+      if (currentKey !== envKey) {
+        devto.status = 'connected';
+        devto.apiKeyEnc = encryptToken(envKey);
+        await devto.save();
+      }
     }
   }
   return SocialAccount.find().sort({ platform: 1, name: 1 });
