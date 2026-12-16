@@ -29,8 +29,12 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-surface p-4">
-      <Card className="w-full max-w-md p-8">
+    <div
+      className="relative flex min-h-screen items-center justify-center bg-surface bg-cover bg-center bg-no-repeat p-4"
+      style={{ backgroundImage: "url('/auth-bg.jpg')" }}
+    >
+      <div className="pointer-events-none absolute inset-0 bg-[#F5F4FA]/30" />
+      <Card className="relative z-10 w-full max-w-md border border-[#E2E1EC] bg-white/85 p-8 shadow-lg backdrop-blur-xl">
         <div className="mb-6 flex items-center gap-2.5">
           <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-emerald-accent to-primary" />
           <span className="font-display text-xl font-semibold">Jacquard.Ai</span>
