@@ -78,6 +78,7 @@ export function ApprovalsPage() {
   const { user } = useAuth();
   const { addToast } = useToast();
   const [items, setItems] = useState([]);
+  const [recentApproved, setRecentApproved] = useState([]);
   const [loading, setLoading] = useState(true);
   const [rejectId, setRejectId] = useState(null);
   const [comment, setComment] = useState('');
@@ -89,8 +90,12 @@ export function ApprovalsPage() {
   async function load() {
     setLoading(true);
     try {
-      const data = await api.get('/api/content?status=in_review');
-      setItems(data.items || []);
+      const [queueRes, recentRes] = await Promise.all([
+        api.get('/api/content?status=in_review'),
+        api.get('/api/content/recently-approved').catch(() => ({ items: [] })),
+      ]);
+      setItems(queueRes.items || []);
+      setRecentApproved(recentRes.items || []);
     } finally {
       setLoading(false);
     }
@@ -353,6 +358,46 @@ export function ApprovalsPage() {
           })}
         </div>
       )}
+
+      <div className="space-y-3 pt-2">
+        <div className="flex items-center justify-between">
+          <h2 className="font-display text-lg font-semibold text-on-surface">Recently Approved</h2>
+          <span className="text-xs text-on-surface-variant">{recentApproved.length} recent</span>
+        </div>
+        {recentApproved.length === 0 ? (
+          <Card className="p-4 text-sm text-on-surface-variant">No approved content yet.</Card>
+        ) : (
+          <div className="space-y-3">
+            {recentApproved.map((item) => (
+              <Card key={item._id} className="flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      to={item.type === 'article' ? `${workspaceHome}/blog` : `${workspaceHome}/studio/${item._id}`}
+                      className="font-medium text-on-surface hover:text-primary truncate"
+                    >
+                      {item.title || 'Untitled'}
+                    </Link>
+                    <StatusBadge status={item.status} />
+                    <span className="rounded-full bg-emerald-soft px-2.5 py-0.5 text-xs font-medium text-primary">
+                      {item.type === 'article' ? 'Blog Article' : 'Social Post'}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-on-surface-variant">
+                    Approved by{' '}
+                    <strong className="font-medium text-on-surface">
+                      {item.approvedBy?.name || 'Reviewer'}
+                    </strong>
+                    {item.approvedBy?.role ? ` (${item.approvedBy.role})` : ''} ·{' '}
+                    {item.approvedAt ? new Date(item.approvedAt).toLocaleString() : ''}
+                    {item.createdBy?.name ? ` · Author: ${item.createdBy.name}` : ''}
+                  </p>
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

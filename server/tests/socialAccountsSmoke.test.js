@@ -226,6 +226,13 @@ describe('Full Smoke Test: Social Accounts -> Blog Draft -> Approve -> LinkedIn 
       expect(approveRes.status).toBe(200);
       expect(approveRes.body.content.status).toBe('approved');
 
+      const recentRes = await request(app).get('/api/content/recently-approved').set('Cookie', adminCookie);
+      expect(recentRes.status).toBe(200);
+      const recentItem = recentRes.body.items.find((i) => i._id === contentId);
+      expect(recentItem).toBeTruthy();
+      expect(recentItem.approvedBy.name).toBe('Smoke Admin');
+      expect(recentItem.approvedBy.role).toBe('admin');
+
       const pubLi = await request(app)
         .post(`/api/content/${contentId}/publish-platform`)
         .set('Cookie', adminCookie)

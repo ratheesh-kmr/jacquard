@@ -69,6 +69,62 @@ router.get('/', async (req, res, next) => {
   }
 });
 
+router.get('/recently-approved', async (req, res, next) => {
+  try {
+    const logs = await AuditLog.find({ entityType: 'content', action: 'approved' })
+      .sort({ createdAt: -1 })
+      .limit(30)
+      .lean();
+
+    const seen = new Set();
+    const latestLogs = [];
+    for (const log of logs) {
+      const idStr = String(log.entityId);
+      if (seen.has(idStr)) continue;
+      seen.add(idStr);
+      latestLogs.push(log);
+    }
+
+    const contentIds = latestLogs.map((l) => l.entityId);
+    const contentFilter = { _id: { $in: contentIds } };
+    if (req.user.role === 'creator') {
+      contentFilter.createdBy = req.user._id;
+    }
+
+    const docs = await Content.find(contentFilter)
+      .populate('createdBy', 'name email role')
+      .lean();
+    const docMap = new Map(docs.map((d) => [String(d._id), d]));
+
+    const items = latestLogs
+      .map((log) => {
+        const doc = docMap.get(String(log.entityId));
+        if (!doc) return null;
+        return {
+          _id: doc._id,
+          title: doc.title,
+          type: doc.type,
+          status: doc.status,
+          version: doc.version,
+          createdBy: doc.createdBy,
+          approvedBy: {
+            _id: log.actorId,
+            name: log.actorName || 'Reviewer',
+            role: log.actorRole || '',
+          },
+          approvedAt: log.createdAt,
+          comment: log.comment || '',
+        };
+      })
+      .filter(Boolean)
+      .slice(0, 15);
+
+    res.json({ items });
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.get('/:id', async (req, res, next) => {
   try {
     const content = await Content.findById(req.params.id).populate('createdBy', 'name email role');

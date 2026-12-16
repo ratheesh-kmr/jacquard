@@ -1,10 +1,13 @@
+import { DateTime } from 'luxon';
 import { BaseConnector } from './base.js';
 import { AuthExpiredError, PermanentError, RateLimitError, TransientError } from './errors.js';
 import { decryptToken, encryptToken } from './crypto.js';
 import { env } from '../config/env.js';
 
 const LINKEDIN_SCOPES = ['openid', 'profile', 'w_member_social'];
-const LINKEDIN_API_VERSION = '202401';
+function getActiveLinkedInVersion() {
+  return process.env.LINKEDIN_API_VERSION || DateTime.utc().minus({ months: 2 }).toFormat('yyyyMM');
+}
 
 function mapHttpError(status, message, retryAfterHeader) {
   if (status === 401 || status === 403) {
@@ -130,7 +133,7 @@ export class LinkedInConnector extends BaseConnector {
         Authorization: `Bearer ${accessToken}`,
         'Content-Type': 'application/json',
         'X-Restli-Protocol-Version': '2.0.0',
-        'LinkedIn-Version': LINKEDIN_API_VERSION,
+        'LinkedIn-Version': getActiveLinkedInVersion(),
       },
       body: JSON.stringify(payload),
     });
