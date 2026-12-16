@@ -41,9 +41,10 @@ function calcTrend(curr, prev) {
   return Number((((curr - prev) / prev) * 100).toFixed(1));
 }
 
-async function getLatestSnapshotsForWindow({ start, end, platform, campaignId }) {
+async function getLatestSnapshotsForWindow({ start, end, platform, campaignId, createdBy }) {
   const contentFilter = { status: { $ne: 'draft' } };
   if (campaignId) contentFilter.campaignId = campaignId;
+  if (createdBy) contentFilter.createdBy = createdBy;
   const validContents = await Content.find(contentFilter).select('_id title type').lean();
   const contentMap = new Map(validContents.map((c) => [String(c._id), c]));
   const contentIds = validContents.map((c) => c._id);
@@ -68,12 +69,15 @@ async function getLatestSnapshotsForWindow({ start, end, platform, campaignId })
 
 export async function getAnalyticsOverview(filters = {}) {
   const { start, end, prevStart, prevEnd } = parseDateRange(filters);
-  const { platform, campaignId } = filters;
+  const { platform, campaignId, createdBy } = filters;
 
   const [curr, prev, workflowAgg, publishedTargets] = await Promise.all([
-    getLatestSnapshotsForWindow({ start, end, platform, campaignId }),
-    getLatestSnapshotsForWindow({ start: prevStart, end: prevEnd, platform, campaignId }),
-    Content.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
+    getLatestSnapshotsForWindow({ start, end, platform, campaignId, createdBy }),
+    getLatestSnapshotsForWindow({ start: prevStart, end: prevEnd, platform, campaignId, createdBy }),
+    Content.aggregate([
+      ...(createdBy ? [{ $match: { createdBy } }] : []),
+      { $group: { _id: '$status', count: { $sum: 1 } } },
+    ]),
     PublishTarget.find({
       status: 'published',
       sentAt: { $gte: start, $lte: end },

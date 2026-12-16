@@ -8,7 +8,8 @@ const router = Router();
 router.get('/overview', requireAuth, async (req, res, next) => {
   try {
     const { platform, campaignId, from, to, range } = req.query;
-    const overview = await getAnalyticsOverview({ platform, campaignId, from, to, range });
+    const createdBy = req.user.role === 'creator' ? req.user._id : undefined;
+    const overview = await getAnalyticsOverview({ platform, campaignId, from, to, range, createdBy });
     res.json(overview);
   } catch (err) {
     next(err);
