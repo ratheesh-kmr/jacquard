@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
 import { api } from '../lib/api';
+import { useAuth } from '../context/AuthContext';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { ErrorState, LoadingState } from '../components/ui/States';
@@ -116,6 +117,8 @@ function fmtDate(iso) {
 
 export function AnalyticsPage() {
   const { pushToast } = useToast();
+  const { user } = useAuth();
+  const isCreator = user?.role === 'creator';
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['analytics-overview'],
@@ -205,43 +208,58 @@ export function AnalyticsPage() {
             )}
           </div>
           <p className="mt-1 text-sm text-[#5C5C66]">
-            {hasLiveData
+            {isCreator
+              ? 'Limited creator view — showing performance for your own published blogs and posts.'
+              : hasLiveData
               ? 'Showing live published platform metrics alongside 3 sample baseline blogs.'
               : 'Showing 3 sample blog analytics. Publish to any connected platform to see live metrics alongside this baseline.'}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <Button
-            variant="secondary"
-            onClick={() => syncMetricsMutation.mutate()}
-            disabled={syncMetricsMutation.isPending}
-          >
-            <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${syncMetricsMutation.isPending ? 'animate-spin' : ''}`} />
-            {syncMetricsMutation.isPending ? 'Syncing...' : 'Sync metrics'}
-          </Button>
-          <Button
-            variant="secondary"
-            onClick={() => sendReportMutation.mutate()}
-            disabled={sendReportMutation.isPending}
-          >
-            {sendReportMutation.isPending ? 'Sending...' : 'Send weekly report now'}
-          </Button>
-        </div>
+        {!isCreator && (
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              variant="secondary"
+              onClick={() => syncMetricsMutation.mutate()}
+              disabled={syncMetricsMutation.isPending}
+            >
+              <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${syncMetricsMutation.isPending ? 'animate-spin' : ''}`} />
+              {syncMetricsMutation.isPending ? 'Syncing...' : 'Sync metrics'}
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => sendReportMutation.mutate()}
+              disabled={sendReportMutation.isPending}
+            >
+              {sendReportMutation.isPending ? 'Sending...' : 'Send weekly report now'}
+            </Button>
+          </div>
+        )}
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {[
-          { label: 'Reach', value: fmtVal(totals.reach), trend: fmtTrend(trends.reach, hasLiveData) },
-          { label: 'Impressions', value: fmtVal(totals.impressions), trend: fmtTrend(trends.impressions, hasLiveData) },
-          {
-            label: 'Engagement Rate',
-            value: fmtVal(totals.engagementRate, '%'),
-            trend: fmtTrend(trends.engagementRate, hasLiveData),
-          },
-          { label: 'Likes', value: fmtVal(totals.likes), trend: fmtTrend(trends.likes, hasLiveData) },
-          { label: 'Comments', value: fmtVal(totals.comments), trend: fmtTrend(trends.comments, hasLiveData) },
-          { label: 'Shares', value: fmtVal(totals.shares), trend: fmtTrend(trends.shares, hasLiveData) },
-        ].map((kpi) => (
+      <div className={`grid grid-cols-1 gap-4 ${isCreator ? 'sm:grid-cols-3' : 'sm:grid-cols-2 lg:grid-cols-3'}`}>
+        {(isCreator
+          ? [
+              { label: 'Reach', value: fmtVal(totals.reach), trend: fmtTrend(trends.reach, hasLiveData) },
+              { label: 'Likes', value: fmtVal(totals.likes), trend: fmtTrend(trends.likes, hasLiveData) },
+              {
+                label: 'Engagement Rate',
+                value: fmtVal(totals.engagementRate, '%'),
+                trend: fmtTrend(trends.engagementRate, hasLiveData),
+              },
+            ]
+          : [
+              { label: 'Reach', value: fmtVal(totals.reach), trend: fmtTrend(trends.reach, hasLiveData) },
+              { label: 'Impressions', value: fmtVal(totals.impressions), trend: fmtTrend(trends.impressions, hasLiveData) },
+              {
+                label: 'Engagement Rate',
+                value: fmtVal(totals.engagementRate, '%'),
+                trend: fmtTrend(trends.engagementRate, hasLiveData),
+              },
+              { label: 'Likes', value: fmtVal(totals.likes), trend: fmtTrend(trends.likes, hasLiveData) },
+              { label: 'Comments', value: fmtVal(totals.comments), trend: fmtTrend(trends.comments, hasLiveData) },
+              { label: 'Shares', value: fmtVal(totals.shares), trend: fmtTrend(trends.shares, hasLiveData) },
+            ]
+        ).map((kpi) => (
           <Card key={kpi.label} className="p-5">
             <p className="text-xs font-medium uppercase tracking-wider text-[#777782]">{kpi.label}</p>
             <p className="mt-2 font-mono text-2xl font-bold text-[#171717]">{kpi.value}</p>
@@ -312,49 +330,53 @@ export function AnalyticsPage() {
         </div>
       </Card>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card className="p-5">
-          <h2 className="font-display text-lg font-semibold text-[#171717]">Platform Comparison</h2>
-          <div className="mt-4 space-y-3">
-            {viewModel.platformComparison.map((p) => (
-              <div key={p.platform} className="flex items-center justify-between border-b border-[#E2E1EC] pb-2 text-sm">
-                <span className="font-medium capitalize text-[#171717]">
-                  {p.platform} ({p.posts} {p.posts === 1 ? 'post' : 'posts'})
-                </span>
-                <span className="font-mono text-[#5C5C66]">
-                  Reach: {fmtVal(p.reach)} · ER: {fmtVal(p.engagementRate, '%')}
-                </span>
+      {!isCreator && (
+        <>
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <Card className="p-5">
+              <h2 className="font-display text-lg font-semibold text-[#171717]">Platform Comparison</h2>
+              <div className="mt-4 space-y-3">
+                {viewModel.platformComparison.map((p) => (
+                  <div key={p.platform} className="flex items-center justify-between border-b border-[#E2E1EC] pb-2 text-sm">
+                    <span className="font-medium capitalize text-[#171717]">
+                      {p.platform} ({p.posts} {p.posts === 1 ? 'post' : 'posts'})
+                    </span>
+                    <span className="font-mono text-[#5C5C66]">
+                      Reach: {fmtVal(p.reach)} · ER: {fmtVal(p.engagementRate, '%')}
+                    </span>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        </Card>
+            </Card>
 
-        <Card className="p-5">
-          <h2 className="font-display text-lg font-semibold text-[#171717]">Best Content</h2>
-          <div className="mt-4 space-y-3">
-            {viewModel.bestContent.map((item) => (
-              <div key={`${item.contentId}-${item.platform}`} className="flex items-center justify-between border-b border-[#E2E1EC] pb-2 text-sm">
-                <span className="truncate font-medium text-[#171717]">{item.title}</span>
-                <span className="ml-2 shrink-0 font-mono text-xs text-[#087F5B]">
-                  {item.platform} · {fmtVal(item.likes)} likes
-                </span>
+            <Card className="p-5">
+              <h2 className="font-display text-lg font-semibold text-[#171717]">Best Content</h2>
+              <div className="mt-4 space-y-3">
+                {viewModel.bestContent.map((item) => (
+                  <div key={`${item.contentId}-${item.platform}`} className="flex items-center justify-between border-b border-[#E2E1EC] pb-2 text-sm">
+                    <span className="truncate font-medium text-[#171717]">{item.title}</span>
+                    <span className="ml-2 shrink-0 font-mono text-xs text-[#087F5B]">
+                      {item.platform} · {fmtVal(item.likes)} likes
+                    </span>
+                  </div>
+                ))}
               </div>
-            ))}
+            </Card>
           </div>
-        </Card>
-      </div>
 
-      <Card className="p-5">
-        <h2 className="font-display text-lg font-semibold text-[#171717]">Workflow Counts</h2>
-        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          {Object.entries(data?.workflowCounts || {}).map(([status, count]) => (
-            <div key={status} className="rounded-xl bg-[#F8F7FC] p-3 text-center border border-[#E2E1EC]">
-              <p className="text-xs capitalize text-[#5C5C66]">{status.replace('_', ' ')}</p>
-              <p className="mt-1 font-mono text-xl font-bold text-[#171717]">{count}</p>
+          <Card className="p-5">
+            <h2 className="font-display text-lg font-semibold text-[#171717]">Workflow Counts</h2>
+            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+              {Object.entries(data?.workflowCounts || {}).map(([status, count]) => (
+                <div key={status} className="rounded-xl bg-[#F8F7FC] p-3 text-center border border-[#E2E1EC]">
+                  <p className="text-xs capitalize text-[#5C5C66]">{status.replace('_', ' ')}</p>
+                  <p className="mt-1 font-mono text-xl font-bold text-[#171717]">{count}</p>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      </Card>
+          </Card>
+        </>
+      )}
     </div>
   );
 }

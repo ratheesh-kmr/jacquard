@@ -16,17 +16,138 @@ const MOCK_WEEKLY_BARS = [
 
 export function DashboardPage() {
   const { user } = useAuth();
+  const isCreator = user?.role === 'creator';
+  const base = `/app/${user?.role || 'admin'}`;
+
   const { data: counts } = useQuery({
     queryKey: ['dashboard-counts'],
     queryFn: () => api.get('/calendar/dashboard-counts'),
+    enabled: !isCreator,
   });
+
+  const { data: myContentData } = useQuery({
+    queryKey: ['creator-overview-content'],
+    queryFn: () => api.get('/api/content'),
+    enabled: isCreator,
+  });
+
+  if (isCreator) {
+    const myItems = myContentData?.items || myContentData?.contents || [];
+    const creatorPublished = myItems.filter((i) => i.status === 'published').length;
+    const creatorScheduled = myItems.filter((i) => i.status === 'scheduled').length;
+    const creatorInReview = myItems.filter((i) => i.status === 'in_review').length;
+    const creatorDrafts = myItems.filter((i) => i.status === 'draft').length;
+    const recentItems = myItems.slice(0, 5);
+
+    return (
+      <div className="space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="font-display text-2xl font-semibold text-on-surface">
+              Welcome back, {user?.name || 'Creator'}
+            </h1>
+            <p className="mt-1 text-sm text-on-surface-variant">
+              Your creator overview — limited to your own drafts, submissions, and published content.
+            </p>
+          </div>
+          <div className="flex items-center gap-3">
+            <Link
+              to={`${base}/studio`}
+              className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-on-primary shadow-sm hover:bg-on-primary-container transition-colors"
+            >
+              New Content
+            </Link>
+            <Link
+              to={`${base}/blog`}
+              className="inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-lowest px-5 py-2.5 text-sm font-medium text-on-surface hover:bg-surface-container transition-colors"
+            >
+              Blog Manager
+            </Link>
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-xl border border-outline-variant/70 bg-surface-container-lowest p-5">
+            <p className="text-xs font-medium text-on-surface-variant">Your Published</p>
+            <p className="mt-2 font-mono text-2xl font-semibold text-success tabular-nums">{creatorPublished}</p>
+          </div>
+          <div className="rounded-xl border border-outline-variant/70 bg-surface-container-lowest p-5">
+            <p className="text-xs font-medium text-on-surface-variant">Your Scheduled</p>
+            <p className="mt-2 font-mono text-2xl font-semibold text-primary tabular-nums">{creatorScheduled}</p>
+          </div>
+          <div className="rounded-xl border border-outline-variant/70 bg-surface-container-lowest p-5">
+            <p className="text-xs font-medium text-on-surface-variant">Awaiting Review</p>
+            <p className="mt-2 font-mono text-2xl font-semibold text-warning tabular-nums">{creatorInReview}</p>
+          </div>
+          <div className="rounded-xl border border-outline-variant/70 bg-surface-container-lowest p-5">
+            <p className="text-xs font-medium text-on-surface-variant">Your Drafts</p>
+            <p className="mt-2 font-mono text-2xl font-semibold text-on-surface tabular-nums">{creatorDrafts}</p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-7 rounded-xl bg-surface-container-lowest border border-outline-variant/70 p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="font-headline text-base font-medium text-on-surface">Your Recent Content</h2>
+              <Link to={`${base}/studio`} className="text-xs font-medium text-primary hover:underline">
+                Open Studio
+              </Link>
+            </div>
+            {recentItems.length === 0 ? (
+              <p className="py-6 text-center text-sm text-on-surface-variant">
+                No content created yet. Start a post in AI Content Studio or a blog in Blog Manager.
+              </p>
+            ) : (
+              <div className="divide-y divide-outline-variant/60">
+                {recentItems.map((item) => (
+                  <div key={item._id} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                    <div className="min-w-0 flex-1">
+                      <Link
+                        to={item.type === 'article' ? `${base}/blog` : `${base}/studio/${item._id}`}
+                        className="block truncate text-sm font-medium text-on-surface hover:text-primary"
+                      >
+                        {item.title || (item.body ? item.body.slice(0, 60) : 'Untitled')}
+                      </Link>
+                      <p className="text-xs text-on-surface-variant capitalize">
+                        {item.type === 'article' ? 'Blog Article' : 'Social Post'} · Updated{' '}
+                        {new Date(item.updatedAt).toLocaleDateString()}
+                      </p>
+                    </div>
+                    <StatusBadge status={item.status} />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="lg:col-span-5 rounded-xl bg-surface-container-lowest border border-outline-variant/70 p-6">
+            <h2 className="font-headline text-base font-medium text-on-surface mb-4">Workspace session</h2>
+            <div className="grid grid-cols-3 gap-3 text-sm">
+              <div className="rounded-lg bg-surface-container-low p-3">
+                <p className="text-xs text-on-surface-variant">Role</p>
+                <p className="mt-1 font-medium capitalize text-primary">{user?.role || 'creator'}</p>
+              </div>
+              <div className="rounded-lg bg-surface-container-low p-3">
+                <p className="text-xs text-on-surface-variant">Time Zone</p>
+                <p className="mt-1 font-mono text-xs text-on-surface truncate">{user?.timezone || 'UTC'}</p>
+              </div>
+              <div className="rounded-lg bg-surface-container-low p-3">
+                <p className="text-xs text-on-surface-variant">Status</p>
+                <div className="mt-1">
+                  <StatusBadge status={user?.active ? 'active' : 'inactive'} />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const publishedCount = counts?.published ?? 128;
   const scheduledCount = counts?.scheduled ?? 34;
   const inReviewCount = counts?.inReview ?? 9;
   const failedCount = counts?.failed ?? 1;
-
-  const base = `/app/${user?.role || 'admin'}`;
 
   return (
     <div className="space-y-6">
