@@ -1,11 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
 import { api } from '../lib/api';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
-import { Select } from '../components/ui/Select';
-import { EmptyState, ErrorState, LoadingState } from '../components/ui/States';
+import { ErrorState, LoadingState } from '../components/ui/States';
 import { useToast } from '../components/ui/Toast';
 
 const SAMPLE_BLOG_ANALYTICS = [
@@ -53,15 +52,40 @@ const SAMPLE_BLOG_ANALYTICS = [
   },
 ];
 
+function normalizeBlogItem(item) {
+  const reach = typeof item.reach === 'number' ? item.reach : typeof item.impressions === 'number' ? item.impressions : 0;
+  const impressions = typeof item.impressions === 'number' ? item.impressions : reach;
+  const likes = typeof item.likes === 'number' ? item.likes : 0;
+  const comments = typeof item.comments === 'number' ? item.comments : 0;
+  const shares = typeof item.shares === 'number' ? item.shares : 0;
+  const engagementRate =
+    typeof item.engagementRate === 'number'
+      ? item.engagementRate
+      : reach > 0
+      ? Number((((likes + comments + shares) / reach) * 100).toFixed(2))
+      : 0;
+
+  return {
+    ...item,
+    reach,
+    impressions,
+    likes,
+    comments,
+    shares,
+    engagementRate,
+    isSample: Boolean(item.isSample),
+  };
+}
+
 function summarizeItems(items) {
   if (!items.length) {
     return {
-      reach: null,
-      impressions: null,
-      likes: null,
-      comments: null,
-      shares: null,
-      engagementRate: null,
+      reach: 0,
+      impressions: 0,
+      likes: 0,
+      comments: 0,
+      shares: 0,
+      engagementRate: 0,
     };
   }
   const reach = items.reduce((acc, item) => acc + (item.reach || 0), 0);
@@ -69,18 +93,18 @@ function summarizeItems(items) {
   const likes = items.reduce((acc, item) => acc + (item.likes || 0), 0);
   const comments = items.reduce((acc, item) => acc + (item.comments || 0), 0);
   const shares = items.reduce((acc, item) => acc + (item.shares || 0), 0);
-  const engagementRate = reach > 0 ? Number((((likes + comments + shares) / reach) * 100).toFixed(2)) : null;
+  const engagementRate = reach > 0 ? Number((((likes + comments + shares) / reach) * 100).toFixed(2)) : 0;
   return { reach, impressions, likes, comments, shares, engagementRate };
 }
 
 function fmtVal(val, suffix = '') {
-  if (val === null || val === undefined) return 'Unavailable';
+  if (val === null || val === undefined || Number.isNaN(Number(val))) return `0${suffix}`;
   return `${Number(val).toLocaleString()}${suffix}`;
 }
 
-function fmtTrend(val, isSample = false) {
-  if (isSample) return 'Sample baseline';
-  if (val === null || val === undefined) return 'No prior data';
+function fmtTrend(val, hasLiveData) {
+  if (!hasLiveData) return 'Sample baseline';
+  if (val === null || val === undefined) return 'Live + baseline';
   const sign = val > 0 ? '+' : '';
   return `${sign}${val}% vs prior`;
 }
@@ -92,12 +116,10 @@ function fmtDate(iso) {
 
 export function AnalyticsPage() {
   const { pushToast } = useToast();
-  const [platform, setPlatform] = useState('all');
-  const [range, setRange] = useState('30d');
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['analytics-overview', platform, range],
-    queryFn: () => api.get(`/api/analytics/overview?platform=${platform}&range=${range}`),
+    queryKey: ['analytics-overview'],
+    queryFn: () => api.get('/api/analytics/overview?platform=all&range=30d'),
     refetchInterval: 30_000,
   });
 
@@ -122,29 +144,15 @@ export function AnalyticsPage() {
     onError: (err) => pushToast(err.message || 'Failed to send report', 'error'),
   });
 
-  const isUsingSampleData = Boolean(data && !data.hasData);
-
   const viewModel = useMemo(() => {
     if (!data) return null;
 
-    if (data.hasData) {
-      return {
-        isSample: false,
-        totals: data.totals || {},
-        trends: data.trends || {},
-        platformComparison: data.platformComparison || [],
-        bestContent: data.bestContent || [],
-        blogAnalytics: data.blogAnalytics || data.bestContent || [],
-      };
-    }
-
-    const filteredSamples =
-      platform === 'all'
-        ? SAMPLE_BLOG_ANALYTICS
-        : SAMPLE_BLOG_ANALYTICS.filter((item) => item.platform === platform);
+    const rawLive = data.hasData ? data.blogAnalytics || data.bestContent || [] : [];
+    const liveBlogs = rawLive.map((item) => normalizeBlogItem({ ...item, isSample: false }));
+    const combinedBlogs = [...liveBlogs, ...SAMPLE_BLOG_ANALYTICS];
 
     const byPlatform = new Map();
-    for (const item of filteredSamples) {
+    for (const item of combinedBlogs) {
       if (!byPlatform.has(item.platform)) byPlatform.set(item.platform, []);
       byPlatform.get(item.platform).push(item);
     }
@@ -155,28 +163,29 @@ export function AnalyticsPage() {
       ...summarizeItems(items),
     }));
 
-    const bestContent = [...filteredSamples].sort(
+    const bestContent = [...combinedBlogs].sort(
       (a, b) =>
         (b.likes || 0) + (b.comments || 0) * 2 + (b.shares || 0) * 3 -
         ((a.likes || 0) + (a.comments || 0) * 2 + (a.shares || 0) * 3)
     );
 
     return {
-      isSample: true,
-      totals: summarizeItems(filteredSamples),
-      trends: {},
+      hasLiveData: liveBlogs.length > 0,
+      liveCount: liveBlogs.length,
+      totals: summarizeItems(combinedBlogs),
+      trends: data.trends || {},
       platformComparison,
       bestContent,
-      blogAnalytics: filteredSamples,
+      blogAnalytics: combinedBlogs,
     };
-  }, [data, platform]);
+  }, [data]);
 
   if (isLoading) return <LoadingState label="Loading analytics..." />;
   if (isError) return <ErrorState message="Failed to load analytics" onRetry={refetch} />;
 
-  const totals = viewModel?.totals || {};
+  const totals = viewModel?.totals || summarizeItems([]);
   const trends = viewModel?.trends || {};
-  const isSample = Boolean(viewModel?.isSample);
+  const hasLiveData = Boolean(viewModel?.hasLiveData);
   const blogAnalytics = viewModel?.blogAnalytics || [];
 
   return (
@@ -185,36 +194,23 @@ export function AnalyticsPage() {
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="font-display text-2xl font-bold text-[#171717]">Analytics</h1>
-            {isSample ? (
-              <span className="inline-flex items-center rounded-full border border-[#E2E1EC] bg-[#F8F7FC] px-2.5 py-0.5 text-xs font-medium text-[#5C5C66]">
-                3 Sample Blogs (Demo)
+            {hasLiveData ? (
+              <span className="inline-flex items-center rounded-full border border-[#087F5B]/25 bg-[#087F5B]/10 px-2.5 py-0.5 text-xs font-medium text-[#087F5B]">
+                Live ({viewModel.liveCount}) + 3 Sample Blogs
               </span>
             ) : (
-              <span className="inline-flex items-center rounded-full border border-[#087F5B]/25 bg-[#087F5B]/10 px-2.5 py-0.5 text-xs font-medium text-[#087F5B]">
-                Live Platform Data
+              <span className="inline-flex items-center rounded-full border border-[#E2E1EC] bg-[#F8F7FC] px-2.5 py-0.5 text-xs font-medium text-[#5C5C66]">
+                3 Sample Blogs (Demo)
               </span>
             )}
           </div>
           <p className="mt-1 text-sm text-[#5C5C66]">
-            {isSample
-              ? 'Showing 3 sample blog analytics. As soon as you post to any connected platform, actual metrics replace this preview.'
-              : 'Live published post performance across connected platforms (simulated and draft posts excluded).'}
+            {hasLiveData
+              ? 'Showing live published platform metrics alongside 3 sample baseline blogs.'
+              : 'Showing 3 sample blog analytics. Publish to any connected platform to see live metrics alongside this baseline.'}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Select value={platform} onChange={(e) => setPlatform(e.target.value)} aria-label="Platform filter">
-            <option value="all">All platforms</option>
-            <option value="x">X</option>
-            <option value="linkedin">LinkedIn</option>
-            <option value="instagram">Instagram</option>
-            <option value="facebook">Facebook</option>
-            <option value="devto">DEV.to</option>
-          </Select>
-          <Select value={range} onChange={(e) => setRange(e.target.value)} aria-label="Date range">
-            <option value="7d">Last 7 days</option>
-            <option value="30d">Last 30 days</option>
-            <option value="90d">Last 90 days</option>
-          </Select>
           <Button
             variant="secondary"
             onClick={() => syncMetricsMutation.mutate()}
@@ -233,127 +229,120 @@ export function AnalyticsPage() {
         </div>
       </div>
 
-      {isUsingSampleData && blogAnalytics.length === 0 ? (
-        <EmptyState
-          title="No sample or live metrics for this platform"
-          description="Select 'All platforms' to view the 3 sample blog analytics, or publish a post to this platform."
-        />
-      ) : (
-        <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {[
-              { label: 'Reach', value: fmtVal(totals.reach), trend: fmtTrend(trends.reach, isSample) },
-              { label: 'Impressions', value: fmtVal(totals.impressions), trend: fmtTrend(trends.impressions, isSample) },
-              {
-                label: 'Engagement Rate',
-                value: fmtVal(totals.engagementRate, '%'),
-                trend: fmtTrend(trends.engagementRate, isSample),
-              },
-              { label: 'Likes', value: fmtVal(totals.likes), trend: fmtTrend(trends.likes, isSample) },
-              { label: 'Comments', value: fmtVal(totals.comments), trend: fmtTrend(trends.comments, isSample) },
-              { label: 'Shares', value: fmtVal(totals.shares), trend: fmtTrend(trends.shares, isSample) },
-            ].map((kpi) => (
-              <Card key={kpi.label} className="p-5">
-                <p className="text-xs font-medium uppercase tracking-wider text-[#777782]">{kpi.label}</p>
-                <p className="mt-2 font-mono text-2xl font-bold text-[#171717]">{kpi.value}</p>
-                <p className="mt-1 text-xs text-[#5C5C66]">{kpi.trend}</p>
-              </Card>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {[
+          { label: 'Reach', value: fmtVal(totals.reach), trend: fmtTrend(trends.reach, hasLiveData) },
+          { label: 'Impressions', value: fmtVal(totals.impressions), trend: fmtTrend(trends.impressions, hasLiveData) },
+          {
+            label: 'Engagement Rate',
+            value: fmtVal(totals.engagementRate, '%'),
+            trend: fmtTrend(trends.engagementRate, hasLiveData),
+          },
+          { label: 'Likes', value: fmtVal(totals.likes), trend: fmtTrend(trends.likes, hasLiveData) },
+          { label: 'Comments', value: fmtVal(totals.comments), trend: fmtTrend(trends.comments, hasLiveData) },
+          { label: 'Shares', value: fmtVal(totals.shares), trend: fmtTrend(trends.shares, hasLiveData) },
+        ].map((kpi) => (
+          <Card key={kpi.label} className="p-5">
+            <p className="text-xs font-medium uppercase tracking-wider text-[#777782]">{kpi.label}</p>
+            <p className="mt-2 font-mono text-2xl font-bold text-[#171717]">{kpi.value}</p>
+            <p className="mt-1 text-xs text-[#5C5C66]">{kpi.trend}</p>
+          </Card>
+        ))}
+      </div>
+
+      <Card className="p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-display text-lg font-semibold text-[#171717]">Blog & Post Analytics</h2>
+            <p className="text-xs text-[#5C5C66]">
+              Per-blog and per-post metrics combining live platform syncs with sample baseline entries.
+            </p>
+          </div>
+          <span className="font-mono text-xs text-[#777782]">
+            {blogAnalytics.length} {blogAnalytics.length === 1 ? 'entry' : 'entries'}
+          </span>
+        </div>
+
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full min-w-[680px] text-left text-sm">
+            <thead>
+              <tr className="border-b border-[#E2E1EC] text-xs uppercase tracking-wider text-[#777782]">
+                <th className="pb-2.5 pr-4 font-medium">Blog / Post</th>
+                <th className="pb-2.5 px-3 font-medium">Platform</th>
+                <th className="pb-2.5 px-3 font-medium">Published</th>
+                <th className="pb-2.5 px-3 text-right font-medium">Reach</th>
+                <th className="pb-2.5 px-3 text-right font-medium">Impressions</th>
+                <th className="pb-2.5 px-3 text-right font-medium">Likes</th>
+                <th className="pb-2.5 px-3 text-right font-medium">Comments</th>
+                <th className="pb-2.5 px-3 text-right font-medium">Shares</th>
+                <th className="pb-2.5 pl-3 text-right font-medium">ER</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E2E1EC]">
+              {blogAnalytics.map((item) => (
+                <tr key={`${item.contentId}-${item.platform}`} className="hover:bg-[#F8F7FC]/70">
+                  <td className="py-3 pr-4">
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium text-[#171717]">{item.title}</span>
+                      {item.isSample ? (
+                        <span className="shrink-0 rounded bg-[#F8F7FC] px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-[#777782] border border-[#E2E1EC]">
+                          Sample
+                        </span>
+                      ) : (
+                        <span className="shrink-0 rounded bg-[#087F5B]/10 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-[#087F5B] border border-[#087F5B]/25">
+                          Live
+                        </span>
+                      )}
+                    </div>
+                  </td>
+                  <td className="py-3 px-3 capitalize text-[#5C5C66]">{item.platform}</td>
+                  <td className="py-3 px-3 text-xs text-[#5C5C66]">{fmtDate(item.publishedAt)}</td>
+                  <td className="py-3 px-3 text-right font-mono text-[#171717]">{fmtVal(item.reach)}</td>
+                  <td className="py-3 px-3 text-right font-mono text-[#171717]">{fmtVal(item.impressions)}</td>
+                  <td className="py-3 px-3 text-right font-mono text-[#171717]">{fmtVal(item.likes)}</td>
+                  <td className="py-3 px-3 text-right font-mono text-[#171717]">{fmtVal(item.comments)}</td>
+                  <td className="py-3 px-3 text-right font-mono text-[#171717]">{fmtVal(item.shares)}</td>
+                  <td className="py-3 pl-3 text-right font-mono font-medium text-[#087F5B]">
+                    {fmtVal(item.engagementRate, '%')}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <Card className="p-5">
+          <h2 className="font-display text-lg font-semibold text-[#171717]">Platform Comparison</h2>
+          <div className="mt-4 space-y-3">
+            {viewModel.platformComparison.map((p) => (
+              <div key={p.platform} className="flex items-center justify-between border-b border-[#E2E1EC] pb-2 text-sm">
+                <span className="font-medium capitalize text-[#171717]">
+                  {p.platform} ({p.posts} {p.posts === 1 ? 'post' : 'posts'})
+                </span>
+                <span className="font-mono text-[#5C5C66]">
+                  Reach: {fmtVal(p.reach)} · ER: {fmtVal(p.engagementRate, '%')}
+                </span>
+              </div>
             ))}
           </div>
+        </Card>
 
-          <Card className="p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="font-display text-lg font-semibold text-[#171717]">Blog & Post Analytics</h2>
-                <p className="text-xs text-[#5C5C66]">
-                  {isSample
-                    ? '3 sample blog entries — automatically replaced by actual metrics when you publish.'
-                    : 'Per-blog and per-post metrics synced from connected platforms.'}
-                </p>
+        <Card className="p-5">
+          <h2 className="font-display text-lg font-semibold text-[#171717]">Best Content</h2>
+          <div className="mt-4 space-y-3">
+            {viewModel.bestContent.map((item) => (
+              <div key={`${item.contentId}-${item.platform}`} className="flex items-center justify-between border-b border-[#E2E1EC] pb-2 text-sm">
+                <span className="truncate font-medium text-[#171717]">{item.title}</span>
+                <span className="ml-2 shrink-0 font-mono text-xs text-[#087F5B]">
+                  {item.platform} · {fmtVal(item.likes)} likes
+                </span>
               </div>
-              <span className="font-mono text-xs text-[#777782]">
-                {blogAnalytics.length} {blogAnalytics.length === 1 ? 'entry' : 'entries'}
-              </span>
-            </div>
-
-            <div className="mt-4 overflow-x-auto">
-              <table className="w-full min-w-[680px] text-left text-sm">
-                <thead>
-                  <tr className="border-b border-[#E2E1EC] text-xs uppercase tracking-wider text-[#777782]">
-                    <th className="pb-2.5 pr-4 font-medium">Blog / Post</th>
-                    <th className="pb-2.5 px-3 font-medium">Platform</th>
-                    <th className="pb-2.5 px-3 font-medium">Published</th>
-                    <th className="pb-2.5 px-3 text-right font-medium">Reach</th>
-                    <th className="pb-2.5 px-3 text-right font-medium">Impressions</th>
-                    <th className="pb-2.5 px-3 text-right font-medium">Likes</th>
-                    <th className="pb-2.5 px-3 text-right font-medium">Comments</th>
-                    <th className="pb-2.5 px-3 text-right font-medium">Shares</th>
-                    <th className="pb-2.5 pl-3 text-right font-medium">ER</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E2E1EC]">
-                  {blogAnalytics.map((item) => (
-                    <tr key={`${item.contentId}-${item.platform}`} className="hover:bg-[#F8F7FC]/70">
-                      <td className="py-3 pr-4">
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium text-[#171717]">{item.title}</span>
-                          {item.isSample && (
-                            <span className="shrink-0 rounded bg-[#F8F7FC] px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-[#777782] border border-[#E2E1EC]">
-                              Sample
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="py-3 px-3 capitalize text-[#5C5C66]">{item.platform}</td>
-                      <td className="py-3 px-3 text-xs text-[#5C5C66]">{fmtDate(item.publishedAt)}</td>
-                      <td className="py-3 px-3 text-right font-mono text-[#171717]">{fmtVal(item.reach)}</td>
-                      <td className="py-3 px-3 text-right font-mono text-[#171717]">{fmtVal(item.impressions)}</td>
-                      <td className="py-3 px-3 text-right font-mono text-[#171717]">{fmtVal(item.likes)}</td>
-                      <td className="py-3 px-3 text-right font-mono text-[#171717]">{fmtVal(item.comments)}</td>
-                      <td className="py-3 px-3 text-right font-mono text-[#171717]">{fmtVal(item.shares)}</td>
-                      <td className="py-3 pl-3 text-right font-mono font-medium text-[#087F5B]">
-                        {fmtVal(item.engagementRate, '%')}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Card>
-
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <Card className="p-5">
-              <h2 className="font-display text-lg font-semibold text-[#171717]">Platform Comparison</h2>
-              <div className="mt-4 space-y-3">
-                {viewModel.platformComparison.map((p) => (
-                  <div key={p.platform} className="flex items-center justify-between border-b border-[#E2E1EC] pb-2 text-sm">
-                    <span className="font-medium capitalize text-[#171717]">
-                      {p.platform} ({p.posts} {p.posts === 1 ? 'post' : 'posts'})
-                    </span>
-                    <span className="font-mono text-[#5C5C66]">
-                      Reach: {fmtVal(p.reach)} · ER: {fmtVal(p.engagementRate, '%')}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </Card>
-
-            <Card className="p-5">
-              <h2 className="font-display text-lg font-semibold text-[#171717]">Best Content</h2>
-              <div className="mt-4 space-y-3">
-                {viewModel.bestContent.map((item) => (
-                  <div key={`${item.contentId}-${item.platform}`} className="flex items-center justify-between border-b border-[#E2E1EC] pb-2 text-sm">
-                    <span className="truncate font-medium text-[#171717]">{item.title}</span>
-                    <span className="ml-2 shrink-0 font-mono text-xs text-[#087F5B]">
-                      {item.platform} · {fmtVal(item.likes)} likes
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </Card>
+            ))}
           </div>
-        </>
-      )}
+        </Card>
+      </div>
 
       <Card className="p-5">
         <h2 className="font-display text-lg font-semibold text-[#171717]">Workflow Counts</h2>
