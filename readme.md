@@ -5,503 +5,252 @@
 **Live App:** [https://jacquard-ruby.vercel.app/](https://jacquard-ruby.vercel.app/)  
 **API Server:** [https://jacquard-ai.onrender.com](https://jacquard-ai.onrender.com)
 
-Jacquard AI is an intelligent, centralized marketing automation platform designed to streamline content creation, social media management, blog publishing, approval workflows, and performance analytics.
-
-Built using the MERN stack, Jacquard AI enables marketing teams to manage their entire content lifecycle from a single workspace. By combining artificial intelligence with automated publishing and collaborative workflows, the platform aims to reduce manual effort and improve marketing productivity.
+Jacquard AI is a centralized, governance-first marketing automation platform built with the MERN stack. It brings together brand-aware AI content generation, rich-text blog authoring, structured multi-role approval workflows, UTC-based scheduling, and fault-isolated publishing to **LinkedIn**, **DEV.to**, and demo social/CMS connectors.
 
 ---
 
 ## Project Overview
 
-Managing multiple social media platforms, creating engaging content, maintaining brand consistency, and tracking campaign performance can be time-consuming.
+Managing multiple platforms, keeping brand voice consistent, and ensuring nothing goes live without human review is error-prone. Jacquard AI solves this in a single workspace where teams can:
 
-Jacquard AI addresses these challenges by providing a unified platform where marketing teams can:
+- Connect and manage **LinkedIn** (OAuth 2.0 + OpenID Connect), **DEV.to** (Forem API key), and Demo-mode social/CMS channels.
+- Generate brand-aligned social posts, multi-day UTM-tagged campaigns, translations, and SEO blog articles with **Google Gemini** or **Grok** (with deterministic mock fallback for offline/test runs).
+- Author long-form articles in a **TipTap** rich-text editor with live SEO & readability scoring.
+- Enforce role-scoped workspaces (`/app/admin`, `/app/manager`, `/app/creator`) and mandatory human approval before any post or article can publish.
+- Schedule and publish via an independent background worker with per-platform failure isolation and automatic retries.
+- Track engagement metrics, A/B tests, AI token/cost usage, and automated weekly reports.
 
-- Connect and manage multiple social media accounts.
-- Generate marketing content using artificial intelligence.
-- Create, edit, and manage blog articles.
-- Maintain consistent brand identity across platforms.
-- Collaborate through structured approval workflows.
-- Schedule and automatically publish content.
-- Monitor engagement and campaign performance.
+---
 
 ## Core Features
 
-### 1. AI-Powered Content Generation
+### 1. AI-Powered Content Generation & Optimization
+- **Multi-Platform Social Studio**: Generates platform-tailored captions and hashtags from a single brief while filtering out restricted hashtags from the Brand Profile.
+- **AI Transform & Translation**: Improves clarity, generates hook alternatives, or translates existing content into a linked draft (`sourceContentId`).
+- **4-Post Campaign Generator**: Expands one brief into a 4-day campaign (Announcement, Deep Dive, Social Proof, Call to Action) with auto-generated UTM links.
+- **Blog Outline, Article & SEO Check**: Generates structured outlines, 900–1400 word semantic HTML articles, and live SEO/readability checks with AI suggestions.
+- **Best Time to Post**: Recommends optimal UTC posting windows from historical `PublishTarget` data (once 20+ posts are published) or industry defaults.
+- **Human-in-the-Loop**: All AI outputs are saved as `draft` and must pass human review before publishing.
 
-- Generate social media captions and blog articles.
-- Generate platform-specific content variations.
-- Suggest relevant hashtags and keywords.
-- Rewrite, summarize, and improve existing content.
-- Generate content based on brand tone and target audience.
-- Provide SEO and readability recommendations.
-- Save AI-generated content as drafts for human review.
+### 2. Social & Blog Integrations
 
-### 2. Social Media Integration
-
-Connect and manage social media accounts through a unified dashboard.
-
-Supported integration targets:
-
-| Platform | Integration |
-|---|---|
-| LinkedIn | OAuth 2.0 and real publishing |
-| Instagram | Connector architecture |
-| Facebook | Connector architecture |
-| Twitter / X | Connector architecture |
-| WordPress | CMS publishing integration |
-| Ghost | Extensible CMS connector |
-
-Additional platforms can use mock connectors during development until real API access is configured.
+| Platform | Integration Type | Capabilities |
+| :--- | :--- | :--- |
+| **LinkedIn** | OAuth 2.0 + OpenID Connect | Real publishing (`w_member_social`), dry-run mode (`LINKEDIN_DRY_RUN`), AES-256-GCM encrypted tokens |
+| **DEV.to** | Forem API (`https://dev.to/api`) | Real article publishing via API key, HTML-to-Markdown conversion, draft/live mode (`DEVTO_DRAFT_MODE`), metrics sync |
+| **Instagram, Facebook, X, Ghost** | Demo Connectors | Marked with a **Demo** badge for development, testing, and workflow previews |
 
 ### 3. Brand Profile Management
+- Centralized `BrandProfile` storing brand name, tone of voice, target audience, key products, preferred/avoided hashtags, banned words, sample posts, and languages.
+- Automatically injected into AI prompts to keep every generated post and article on-brand.
 
-Create and maintain brand-specific configurations:
-
-- Brand name and description.
-- Tone of voice.
-- Target audience.
-- Products and services.
-- Preferred and restricted hashtags.
-- Content guidelines.
-- Marketing objectives.
-
-AI-generated content uses these configurations to maintain brand consistency.
-
-### 4. Intelligent Content Composer
-
-- Rich content composition interface.
-- Text and media attachments.
-- Platform-specific content previews.
-- Character limit validation.
-- Hashtag suggestions.
-- Draft management.
-- Multi-platform content customization.
-
-### 5. Content Approval Workflow
-
-Jacquard AI provides a structured approval system that ensures content is reviewed before publishing.
-
-**Content lifecycle:**
+### 4. Content Approval Workflow
+Nothing publishes without approval. Every transition is validated server-side (`server/src/services/workflow.js`) and recorded in `AuditLog`:
 
 ```mermaid
 flowchart LR
     A[Draft] --> B[In Review]
     B --> C[Approved]
-    B --> D[Changes Requested]
-    D --> A
+    B -->|Comment Required| D[Rejected -> Draft]
     C --> E[Scheduled]
     E --> F[Published]
-    E --> G[Failed]
-    G --> H[Retry]
-    H --> E
+    E --> G[Failed / Needs Check]
+    G -->|Retry| E
 ```
 
-Marketing managers can review, approve, reject, and provide feedback on submitted content.
+- **Pre-submit validation**: Checks platform character and media limits before entering review.
+- **Mandatory rejection comments**: Rejecting a submission requires actionable feedback.
+- **Edit-after-approval protection**: Editing an `approved` or `scheduled` item automatically increments `version`, resets status to `draft`, clears `approvedVersion`, and cancels pending `PublishTarget`s.
 
-### 6. Automated Scheduling and Publishing
+### 5. Automated Scheduling & Fault-Isolated Publishing
+- Decoupled background worker (`server/src/worker.js`) ticking every 30 seconds.
+- Atomic MongoDB lease locking (`lockedUntil`, `lockedBy`) and stale-lock recovery (`needs_check` if `sentAt` was already recorded).
+- **Platform-level isolation**: A `429` rate limit, `401` expired token, or transient failure on one platform never blocks publishing to other connected platforms.
+- Stores all schedules in **UTC** and renders in the user's configured timezone.
 
-- Schedule posts for specific dates and times.
-- Visual content calendar.
-- Background publishing worker.
-- Multi-platform publishing.
-- Independent publishing status for each platform.
-- Automatic retry handling for eligible failures.
-- Publishing logs and failure notifications.
-- UTC-based scheduling with timezone-aware display.
-
-### 7. Blog and CMS Management
-
-- Create and edit blog articles.
-- Generate AI-assisted blog content.
-- Generate SEO titles and meta descriptions.
-- Manage article drafts.
-- Review and approve articles.
-- Schedule blog publishing.
-- Connect external CMS platforms.
-
-### 8. Analytics and Performance Tracking
-
-- Content performance dashboard.
-- Engagement metrics.
-- Platform-wise performance comparison.
-- Publishing success and failure statistics.
-- Campaign performance tracking.
-- Content activity reports.
-- Historical metric snapshots.
-
-Available metrics depend on the permissions and capabilities of each connected platform.
-
-### 9. Campaign Management
-
-- Create and organize marketing campaigns.
-- Associate posts and articles with campaigns.
-- Track campaign progress.
-- Monitor campaign performance.
-- Manage campaign timelines and objectives.
-
-### 10. Notifications and Audit Logs
-
-- Content approval notifications.
-- Publishing success and failure alerts.
-- Social account reconnection alerts.
-- User activity tracking.
-- Workflow history.
-- AI usage monitoring.
+---
 
 ## User Roles and Permissions
 
-| Feature | Admin | Marketing Manager | Content Creator |
-|---|---|---|---|
-| Manage users | Yes | No | No |
-| Manage brand profiles | Yes | Yes | No |
-| Manage social accounts | Yes | Yes | No |
-| Generate AI content | Yes | Yes | Yes |
-| Create and edit drafts | Yes | Yes | Yes |
-| Submit content for review | Yes | Yes | Yes |
-| Approve or reject content | Yes | Yes | No |
-| Schedule approved content | Yes | Yes | No |
-| Manage campaigns | Yes | Yes | Limited |
-| View analytics | Yes | Yes | Limited |
-| View system audit logs | Yes | No | No |
+Enforced on both client and server via `shared/permissions.js`:
 
-All permissions are enforced through backend role-based access control.
+| Feature | Admin (`/app/admin`) | Manager (`/app/manager`) | Creator (`/app/creator`) |
+| :--- | :---: | :---: | :---: |
+| Manage team & roles | Yes | No | No |
+| View AI usage & cost dashboard | Yes | No | No |
+| Connect / disconnect integrations | Yes | Connect only | No |
+| Edit brand profile | Yes | Yes | No |
+| Approve / reject / schedule content | Yes | Yes | No |
+| Create & edit drafts | Yes | Yes | Own content only |
+| Submit content for review | Yes | Yes | Own content only |
+| Calendar | Full access | Full access | View-only |
+
+---
 
 ## Technology Stack
 
 | Layer | Technology |
-|---|---|
-| Frontend | React.js, Vite |
-| UI and Styling | Tailwind CSS |
-| Routing | React Router |
-| Server State Management | TanStack Query |
-| Content Calendar | FullCalendar |
-| Backend | Node.js, Express.js |
-| Database | MongoDB Atlas |
-| ODM | Mongoose |
-| Authentication | JWT, HTTP-only Cookies |
-| Authorization | Role-Based Access Control |
-| AI Integration | Google Gemini API |
-| Social Authentication | OAuth 2.0, OpenID Connect |
-| Background Processing | Node.js Publishing Worker |
-| Input Validation | Zod |
-| File Uploads | Multer |
-| Date and Time Management | Luxon |
-| Email Notifications | Nodemailer |
-| Version Control | Git, GitHub |
+| :--- | :--- |
+| **Frontend** | React 18, Vite, Tailwind CSS, React Router, TanStack React Query, TipTap |
+| **Backend** | Node.js, Express.js, Zod, Helmet, CORS, `express-rate-limit`, Multer, Luxon |
+| **Database** | MongoDB Atlas + Mongoose |
+| **Auth & Security** | JWT (`httpOnly` cookies + Bearer fallback), Double-Submit CSRF, AES-256-GCM token encryption, HMAC-SHA256 OAuth state |
+| **AI Providers** | Google Gemini (`@google/genai`), Grok (`x.ai`), deterministic mock fallback |
+| **Testing** | Vitest, Supertest, `mongodb-memory-server` |
+| **Deployment** | Vercel (Client) + Render (API Server & Worker) |
+
+---
 
 ## System Architecture
 
-Jacquard AI follows a modular architecture with separate frontend, backend, AI services, platform connectors, and background publishing components.
-
 ```mermaid
 flowchart TD
-    U[Admin / Manager / Creator] --> FE[React Frontend]
-    FE --> API[Express REST API]
+    U[Admin / Manager / Creator] --> FE[React + Vite Frontend on Vercel]
+    FE --> API[Express REST API on Render]
 
-    API --> AUTH[Authentication and RBAC]
-    API --> CS[Content Management]
-    API --> WF[Approval Workflow]
-    API --> AI[AI Content Service]
-    API --> AN[Analytics Service]
+    API --> AUTH[Auth, CSRF & Shared RBAC]
+    API --> WF[Approval Workflow Engine]
+    API --> AI[AI Service - Gemini / Grok / Mock]
     API --> CM[Connector Manager]
 
-    AI --> GEM[Google Gemini API]
-
     AUTH --> DB[(MongoDB Atlas)]
-    CS --> DB
     WF --> DB
-    AN --> DB
+    AI --> DB
     CM --> DB
 
-    DB --> WK[Background Publishing Worker]
+    DB --> WK[Background Worker - 30s Tick]
     WK --> PC[Platform Connectors]
     PC --> LI[LinkedIn API]
-    PC --> SP[Other Social Platforms]
-    PC --> CMS[Blog CMS]
-
+    PC --> DEV[DEV.to Forem API]
+    PC --> MOCK[Demo Social / CMS Connectors]
     WK --> DB
 ```
 
-## Application Modules
-
-| Module | Responsibility |
-|---|---|
-| Authentication | Registration, login and session management |
-| User Management | User roles and permissions |
-| Brand Management | Brand identity and content guidelines |
-| Account Integration | OAuth and connected platform management |
-| AI Engine | Content generation and optimization |
-| Content Management | Social posts and blog articles |
-| Workflow Engine | Review, approval and status transitions |
-| Scheduling Engine | Content scheduling and calendar management |
-| Publishing Worker | Automated publishing and retry processing |
-| Campaign Management | Marketing campaign organization |
-| Analytics | Performance tracking and reporting |
-| Notifications | Alerts and activity tracking |
+---
 
 ## Project Structure
 
-The planned modular project structure is:
-
 ```text
-jacquard-ai/
-├── client/
-│   ├── public/
+jacquard/
+├── client/                     # React + Vite frontend (deployed on Vercel)
 │   ├── src/
-│   │   ├── api/
-│   │   ├── assets/
-│   │   ├── components/
-│   │   ├── hooks/
-│   │   ├── pages/
-│   │   ├── layouts/
-│   │   ├── App.jsx
-│   │   └── main.jsx
+│   │   ├── components/         # Layout, Studio, Blog TipTap, Calendar, UI primitives
+│   │   ├── context/            # AuthContext
+│   │   ├── lib/                # apiFetch / VITE_API_URL client, platform limits
+│   │   └── pages/              # Role workspaces, Studio, Blog, Approvals, Analytics, etc.
+│   ├── vercel.json             # SPA rewrite for React Router
 │   └── package.json
-│
-├── server/
+├── server/                     # Express API & background worker (deployed on Render)
 │   ├── src/
-│   │   ├── config/
-│   │   ├── models/
-│   │   ├── routes/
-│   │   ├── controllers/
-│   │   ├── middleware/
-│   │   ├── services/
-│   │   ├── connectors/
-│   │   ├── ai/
-│   │   ├── worker/
-│   │   └── utils/
-│   ├── tests/
-│   ├── .env.example
-│   └── package.json
-│
+│   │   ├── ai/                 # aiService, aiHelpers, imageService
+│   │   ├── config/             # Zod-validated env loader
+│   │   ├── connectors/         # LinkedIn, DEV.to, Mock, AES-256-GCM crypto
+│   │   ├── middleware/         # JWT/Bearer auth, RBAC, CSRF, error handler
+│   │   ├── models/             # Mongoose schemas
+│   │   ├── routes/             # REST endpoints
+│   │   ├── services/           # workflow, publisher, metricsSync, weeklyReport, brandService
+│   │   ├── app.js              # Express app factory
+│   │   ├── index.js            # HTTP server entrypoint
+│   │   └── worker.js           # Scheduled publishing & metrics worker
+│   └── tests/                  # Vitest + Supertest integration suite
+├── shared/
+│   └── permissions.js          # Shared RBAC matrix
 ├── docs/
-│   └── PROGRESS.md
-├── AGENTS.md
-├── .gitignore
+│   ├── API.md                  # REST API reference
+│   ├── DESIGN_NOTES.md         # Architecture, DB design & trade-offs
+│   └── DECISIONS.md            # Key project decisions
 └── README.md
 ```
 
-## Database Design
+---
 
-| Collection | Purpose |
-|---|---|
-| users | User accounts and roles |
-| brandProfiles | Brand identity and guidelines |
-| socialAccounts | Connected accounts and encrypted tokens |
-| contents | Social media posts and blog articles |
-| publishTargets | Platform-specific publishing jobs and status |
-| campaigns | Marketing campaign information |
-| metricSnapshots | Historical performance metrics |
-| comments | Approval feedback and collaboration |
-| aiUsage | AI generation usage records |
-| auditLogs | User activities and workflow history |
-
-## Installation and Setup
+## Local Installation & Setup
 
 ### Prerequisites
+- Node.js 18+ and npm
+- MongoDB Atlas (or local MongoDB)
+- Optional: Google Gemini API key, LinkedIn Developer App, DEV.to API key
 
-- Node.js
-- npm
-- Git
-- MongoDB Atlas account
-- Google Gemini API key
-- LinkedIn Developer account
-- CMS credentials for real blog publishing
-
-### 1. Clone the Repository
-
+### 1. Install Dependencies
 ```bash
-git clone <repository-url>
-cd jacquard-ai
+cd server && npm install
+cd ../client && npm install
 ```
 
-### 2. Install Backend Dependencies
+### 2. Configure Environment Variables
 
-```bash
-cd server
-npm install
-```
-
-### 3. Install Frontend Dependencies
-
-```bash
-cd ../client
-npm install
-```
-
-### 4. Configure Environment Variables
-
-Create a `.env` file inside the `server` directory using the project's `.env.example` file.
-
+**`server/.env`**:
 ```env
-# Server Configuration
 PORT=5000
 CLIENT_URL=http://localhost:5173
 NODE_ENV=development
-
-# MongoDB
 MONGO_URI=your_mongodb_connection_string
-
-# Authentication
-JWT_SECRET=your_secure_jwt_secret
+JWT_SECRET=your_secure_jwt_secret_min_16_chars
 TOKEN_ENC_KEY=your_token_encryption_key
 
 # LinkedIn Integration
 LINKEDIN_CLIENT_ID=your_linkedin_client_id
 LINKEDIN_CLIENT_SECRET=your_linkedin_client_secret
 LINKEDIN_REDIRECT_URI=http://localhost:5000/api/connect/linkedin/callback
+LINKEDIN_DRY_RUN=true
+
+# DEV.to Integration
+DEVTO_API_KEY=your_devto_api_key
+DEVTO_DRAFT_MODE=true
 
 # AI Integration
 GEMINI_API_KEY=your_gemini_api_key
-GEMINI_MODEL=your_supported_gemini_model
+GEMINI_MODEL=gemini-3.5-flash-lite
 AI_MOCK=true
-
-# Email Configuration
-SMTP_USER=your_email
-SMTP_PASS=your_email_app_password
 ```
 
-Use the exact environment variable names and encryption key format required by the backend implementation.
+**`client/.env`** (for pointing to a remote backend; omit or leave empty in local dev to use Vite's `/api` proxy):
+```env
+VITE_API_URL=https://jacquard-ai.onrender.com
+```
 
-Set `AI_MOCK=false` when the real AI provider is configured and ready.
-
-Never commit the `.env` file or expose API credentials in the frontend.
-
-### 5. Start the Backend
-
+### 3. Run Locally
 ```bash
-cd server
-npm run dev
+# Terminal 1 — API server
+cd server && npm run dev
+
+# Terminal 2 — Background publishing worker
+cd server && npm run worker
+
+# Terminal 3 — Frontend
+cd client && npm run dev
 ```
 
-### 6. Start the Frontend
-
-Open another terminal:
-
+### 4. Run Tests
 ```bash
-cd client
-npm run dev
+cd server && npm test
 ```
-
-### 7. Start the Publishing Worker
-
-Run the publishing worker using the command defined in the server's `package.json`.
-
-The worker is responsible for processing scheduled publishing jobs independently of the main API server.
-
-### 8. Access the Application
-
-| Service | URL |
-|---|---|
-| Frontend | http://localhost:5173 |
-| Backend | http://localhost:5000 |
-| LinkedIn Callback | http://localhost:5000/api/connect/linkedin/callback |
-
-## LinkedIn Integration Setup
-
-1. Create a LinkedIn Company Page.
-2. Create an application in the LinkedIn Developer Portal.
-3. Associate and verify the company page.
-4. Request access to **Share on LinkedIn**.
-5. Request access to **Sign In with LinkedIn using OpenID Connect**.
-6. Configure the authorized redirect URL.
-7. Add the Client ID and Client Secret to the backend environment variables.
-
-Required OAuth scopes:
-
-```text
-openid profile email w_member_social
-```
-
-Developer Portal: https://www.linkedin.com/developers/apps
-
-The configured permissions support publishing on behalf of authorized LinkedIn members. Organization-level publishing requires additional permissions.
-
-## Security Features
-
-- JWT-based authentication.
-- HTTP-only authentication cookies.
-- Password hashing.
-- Role-based access control.
-- Encrypted social media access tokens.
-- OAuth state verification.
-- Backend input validation.
-- Protected API endpoints.
-- Centralized workflow transition validation.
-- Environment-based secret management.
-- Audit logging.
-- Mandatory approval before publishing.
-
-## Key Technical Highlights
-
-### Modular Connector Architecture
-
-Social media and CMS integrations follow a common connector interface, allowing new platforms to be added without modifying the core publishing workflow.
-
-### Independent Publishing Worker
-
-Scheduled publishing operations are handled by a separate background worker, reducing the workload on the main application server.
-
-### Atomic Job Processing
-
-MongoDB-based atomic job claiming prevents multiple workers from simultaneously processing the same publishing job.
-
-### Platform-Level Fault Isolation
-
-A publishing failure on one social media platform does not prevent successful publishing to other connected platforms.
-
-### Brand-Aware AI Generation
-
-AI prompts incorporate brand tone, target audience, marketing objectives, and content restrictions to generate context-aware marketing content.
-
-### Human-in-the-Loop AI
-
-AI-generated content remains in draft status until it passes the appropriate review and approval workflow.
-
-### Centralized Workflow Engine
-
-Content status transitions are validated centrally to prevent unauthorized publishing and invalid workflow states.
-
-## Business Benefits
-
-| Benefit | Business Impact |
-|---|---|
-| AI content generation | Reduces content creation time |
-| Automated publishing | Reduces repetitive manual work |
-| Centralized management | Eliminates switching between multiple platforms |
-| Brand-aware generation | Maintains consistent brand communication |
-| Approval workflows | Improves content quality and accountability |
-| Performance analytics | Supports data-driven marketing decisions |
-| Campaign management | Improves marketing organization |
-| Extensible integrations | Supports future business growth |
-
-## Future Enhancements
-
-- AI-powered image and video generation.
-- Intelligent recommendations for optimal posting times.
-- Competitor performance analysis.
-- Social media sentiment analysis.
-- AI-powered marketing strategy recommendations.
-- Automated content repurposing.
-- Social listening and trend detection.
-- Multi-language content generation.
-- AI-powered content performance prediction.
-- Advanced team collaboration and workspace management.
-- Automated marketing performance reports.
-
-## Project Status
-
-Jacquard AI is currently under active development. The project follows a modular implementation roadmap, with integrations and features being implemented and tested incrementally.
-
-## Author
-
-**Ratheesh Kumar**
-
-Full Stack Developer
-
-GitHub: [ratheesh-kmr](https://github.com/ratheesh-kmr)
 
 ---
 
-**Jacquard AI — Create smarter. Publish seamlessly. Grow strategically.**
+## Platform Integration Setup
+
+### LinkedIn Integration
+1. Create an app in the [LinkedIn Developer Portal](https://www.linkedin.com/developers/apps) and verify your Company Page.
+2. Request **Share on LinkedIn** and **Sign In with LinkedIn using OpenID Connect**.
+3. Add `LINKEDIN_REDIRECT_URI` (e.g., `http://localhost:5000/api/connect/linkedin/callback` or `https://jacquard-ai.onrender.com/api/connect/linkedin/callback`).
+4. Required scopes: `openid profile email w_member_social`.
+5. Keep `LINKEDIN_DRY_RUN=true` to validate posts without publishing live.
+
+### DEV.to Integration
+1. Go to **DEV.to → Settings → Extensions → DEV Community API Keys** and generate an API key.
+2. Connect DEV.to from the **Integrations** page in Jacquard AI (or set `DEVTO_API_KEY` in `server/.env`).
+3. Articles authored in the TipTap **Blog Manager** are automatically converted from HTML to Markdown (`htmlToMarkdown`) and published via the Forem API (`https://dev.to/api`).
+4. Keep `DEVTO_DRAFT_MODE=true` to publish as DEV.to drafts (`published: false`) for safe testing before switching to live publishing.
+
+---
+
+## Documentation
+- [API Documentation](docs/API.md)
+- [Architecture & Design Notes](docs/DESIGN_NOTES.md)
+- [Architecture Decisions](docs/DECISIONS.md)
+
+## Author
+
+**Ratheesh Kumar** — Full Stack Developer  
+GitHub: [ratheesh-kmr](https://github.com/ratheesh-kmr)
