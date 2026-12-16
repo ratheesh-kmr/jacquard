@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
+import { useAuth } from '../context/AuthContext';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { StatusBadge } from '../components/ui/StatusBadge';
@@ -21,11 +23,30 @@ const PLATFORM_LABELS = {
 };
 
 export function IntegrationsPage() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
   const qc = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [disconnectTarget, setDisconnectTarget] = useState(null);
   const [devtoModalOpen, setDevtoModalOpen] = useState(false);
   const [devtoApiKey, setDevtoApiKey] = useState('');
   const [feedback, setFeedback] = useState('');
+  const [feedbackType, setFeedbackType] = useState('success');
+
+  useEffect(() => {
+    const connected = searchParams.get('connected');
+    const oauthError = searchParams.get('oauth_error');
+    if (connected) {
+      setFeedbackType('success');
+      setFeedback(`${PLATFORM_LABELS[connected] || connected} connected and credentials encrypted.`);
+      qc.invalidateQueries({ queryKey: ['integrations'] });
+      setSearchParams({}, { replace: true });
+    } else if (oauthError) {
+      setFeedbackType('error');
+      setFeedback(`Connection failed: ${oauthError}`);
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, setSearchParams, qc]);
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['integrations'],
@@ -39,30 +60,51 @@ export function IntegrationsPage() {
         window.location.href = res.authUrl;
         return;
       }
+      setFeedbackType('success');
       setFeedback(`${PLATFORM_LABELS[platform] || platform} connected.`);
       qc.invalidateQueries({ queryKey: ['integrations'] });
     },
-    onError: (err) => setFeedback(err.message),
+    onError: (err) => {
+      setFeedbackType('error');
+      setFeedback(err.message);
+    },
   });
 
   const connectDevto = useMutation({
-    mutationFn: (apiKey) => api.post('/api/integrations/devto/connect', { apiKey }),
-    onSuccess: () => {
+    mutationFn: (payload) =>
+      api.post(
+        '/api/integrations/devto/connect',
+        typeof payload === 'string' ? { apiKey: payload } : payload
+      ),
+    onSuccess: (res) => {
       setDevtoModalOpen(false);
       setDevtoApiKey('');
-      setFeedback('DEV.to API key verified and encrypted.');
+      setFeedbackType('success');
+      setFeedback(
+        `DEV.to connected as ${res?.account?.name || 'member'}${
+          res?.account?.handle ? ` (@${res.account.handle})` : ''
+        } with encrypted API key.`
+      );
       qc.invalidateQueries({ queryKey: ['integrations'] });
     },
-    onError: (err) => setFeedback(err.message),
+    onError: (err) => {
+      setFeedbackType('error');
+      setFeedback(err.message);
+    },
   });
 
   const disconnect = useMutation({
     mutationFn: (id) => api.post(`/api/integrations/${id}/disconnect`, {}),
     onSuccess: () => {
       setDisconnectTarget(null);
+      setFeedbackType('success');
+      setFeedback('Account disconnected and tokens wiped.');
       qc.invalidateQueries({ queryKey: ['integrations'] });
     },
-    onError: (err) => setFeedback(err.message),
+    onError: (err) => {
+      setFeedbackType('error');
+      setFeedback(err.message);
+    },
   });
 
   const setMockMode = useMutation({
@@ -79,6 +121,8 @@ export function IntegrationsPage() {
     return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
   });
   const isDev = Boolean(data?.isDev);
+  const devtoEnvConfigured = Boolean(data?.devtoEnvConfigured);
+  const devtoDraftMode = data?.devtoDraftMode !== false;
 
   return (
     <div className="space-y-6">
@@ -90,7 +134,13 @@ export function IntegrationsPage() {
       </div>
 
       {feedback && (
-        <div className="rounded-xl border border-primary/20 bg-emerald-soft px-4 py-3 text-body-sm text-primary">
+        <div
+          className={`rounded-xl border px-4 py-3 text-body-sm ${
+            feedbackType === 'error'
+              ? 'border-error/30 bg-error-container/50 text-on-error-container'
+              : 'border-primary/20 bg-emerald-soft text-primary'
+          }`}
+        >
           {feedback}
         </div>
       )}
@@ -115,9 +165,20 @@ export function IntegrationsPage() {
                 <p className="text-body-sm text-on-surface-variant">
                   {acc.name} {acc.handle ? `· ${acc.handle}` : ''}
                 </p>
+                {acc.platform === 'devto' && (
+                  <p className="text-xs text-on-surface-variant">
+                    {devtoEnvConfigured ? 'ENV key detected' : 'Manual API key'} ·{' '}
+                    {devtoDraftMode ? 'Draft mode (DEVTO_DRAFT_MODE=true)' : 'Live publish mode'}
+                  </p>
+                )}
+                {!MOCK_PLATFORMS.has(acc.platform) && isConnected && !acc.hasCredentials && (
+                  <p className="text-xs text-warning">
+                    Credentials not linked yet — click Reconnect to authorize.
+                  </p>
+                )}
               </div>
 
-              {isDev && MOCK_PLATFORMS.has(acc.platform) && (
+              {isDev && isAdmin && MOCK_PLATFORMS.has(acc.platform) && (
                 <div className="flex items-center justify-between gap-2 rounded-lg bg-surface-container-low px-3 py-2 text-xs">
                   <span className="text-on-surface-variant">Dev Mock:</span>
                   <select
@@ -137,13 +198,23 @@ export function IntegrationsPage() {
               <div className="flex items-center gap-2">
                 <Button
                   variant={isConnected ? 'secondary' : 'primary'}
+                  disabled={connectOAuth.isPending || connectDevto.isPending}
                   onClick={() =>
                     acc.platform === 'devto' ? setDevtoModalOpen(true) : connectOAuth.mutate(acc.platform)
                   }
                 >
                   {isConnected ? 'Reconnect' : 'Connect'}
                 </Button>
-                {isConnected && (
+                {acc.platform === 'devto' && devtoEnvConfigured && (
+                  <Button
+                    variant="secondary"
+                    disabled={connectDevto.isPending}
+                    onClick={() => connectDevto.mutate({ useEnv: true })}
+                  >
+                    {connectDevto.isPending ? 'Verifying...' : 'Sync .env Key'}
+                  </Button>
+                )}
+                {isConnected && isAdmin && (
                   <Button variant="ghost" onClick={() => setDisconnectTarget(acc)}>
                     Disconnect
                   </Button>
