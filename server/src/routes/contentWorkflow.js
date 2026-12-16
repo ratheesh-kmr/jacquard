@@ -52,6 +52,7 @@ router.post('/:id/submit', async (req, res, next) => {
           title: 'Review requested',
           message: `${req.user.name} submitted "${content.title || 'Untitled'}" for review.`,
           contentId: content._id,
+          link: '/approvals',
         }))
       );
     }
@@ -75,12 +76,14 @@ router.post('/:id/approve', async (req, res, next) => {
     });
 
     if (content.createdBy.toString() !== req.user._id.toString()) {
+      const isBlog = content.type === 'article';
       await Notification.create({
         userId: content.createdBy,
         type: 'approved',
-        title: 'Content approved',
-        message: `${req.user.name} approved "${content.title || 'Untitled'}".`,
+        title: isBlog ? 'Blog approved' : 'Content approved',
+        message: `${req.user.name} approved your ${isBlog ? 'blog' : 'content'} "${content.title || 'Untitled'}".`,
         contentId: content._id,
+        link: isBlog ? '/blog' : `/studio/${content._id}`,
       });
     }
 
@@ -95,20 +98,24 @@ router.post('/:id/reject', async (req, res, next) => {
     const content = await Content.findById(req.params.id);
     if (!content) return res.status(404).json({ error: 'Content not found' });
 
+    const feedback = String(req.body?.comment || '').trim();
+
     await transitionContent({
       content,
       toStatus: 'draft',
       actor: req.user,
-      comment: req.body.comment || '',
+      comment: feedback,
     });
 
     if (content.createdBy.toString() !== req.user._id.toString()) {
+      const isBlog = content.type === 'article';
       await Notification.create({
         userId: content.createdBy,
         type: 'rejected',
-        title: 'Changes requested',
-        message: `${req.user.name} requested changes on "${content.title || 'Untitled'}": ${req.body.comment}`,
+        title: isBlog ? 'Blog rejected — feedback received' : 'Content rejected — feedback received',
+        message: `${req.user.name} (${req.user.role}) rejected your ${isBlog ? 'blog' : 'content'} "${content.title || 'Untitled'}" with feedback: "${feedback}"`,
         contentId: content._id,
+        link: isBlog ? '/blog' : `/studio/${content._id}`,
       });
     }
 

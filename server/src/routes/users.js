@@ -2,6 +2,7 @@ import express from 'express';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { User } from '../models/User.js';
+import { Content } from '../models/Content.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { csrfProtection, requireAuth, requireRole } from '../middleware/auth.js';
 
@@ -27,8 +28,56 @@ const activeSchema = z.object({
 
 router.get('/', async (_req, res, next) => {
   try {
-    const users = await User.find().sort({ createdAt: -1 });
-    res.json({ users: users.map((u) => u.toSafeJSON()) });
+    const [users, contentAgg] = await Promise.all([
+      User.find().sort({ createdAt: -1 }),
+      Content.aggregate([
+        {
+          $group: {
+            _id: { createdBy: '$createdBy', type: '$type', status: '$status' },
+            count: { $sum: 1 },
+          },
+        },
+      ]),
+    ]);
+
+    const statsByUser = new Map();
+    for (const row of contentAgg) {
+      const uid = String(row._id.createdBy || '');
+      if (!uid) continue;
+      if (!statsByUser.has(uid)) {
+        statsByUser.set(uid, {
+          publishedPosts: 0,
+          publishedBlogs: 0,
+          totalPublished: 0,
+          totalCreated: 0,
+        });
+      }
+      const entry = statsByUser.get(uid);
+      entry.totalCreated += row.count;
+      if (row._id.status === 'published') {
+        entry.totalPublished += row.count;
+        if (row._id.type === 'article') {
+          entry.publishedBlogs += row.count;
+        } else {
+          entry.publishedPosts += row.count;
+        }
+      }
+    }
+
+    res.json({
+      users: users.map((u) => {
+        const safe = u.toSafeJSON();
+        return {
+          ...safe,
+          stats: statsByUser.get(String(safe.id)) || {
+            publishedPosts: 0,
+            publishedBlogs: 0,
+            totalPublished: 0,
+            totalCreated: 0,
+          },
+        };
+      }),
+    });
   } catch (err) {
     next(err);
   }

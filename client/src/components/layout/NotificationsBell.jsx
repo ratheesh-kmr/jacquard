@@ -2,12 +2,15 @@ import { useEffect, useState } from 'react';
 import { Bell, Check } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../lib/api';
+import { useAuth } from '../../context/AuthContext';
+import { getWorkspaceHome } from '../../../../shared/permissions';
 
 export function NotificationsBell() {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState([]);
   const [unread, setUnread] = useState(0);
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   async function load() {
     try {
@@ -30,12 +33,39 @@ export function NotificationsBell() {
     load();
   }
 
+  function resolveNotificationTarget(n) {
+    const base = getWorkspaceHome(user?.role);
+
+    if (n.type === 'review_requested' && ['admin', 'manager'].includes(user?.role)) {
+      return `${base}/approvals`;
+    }
+
+    if (n.link) {
+      if (n.link.startsWith('/app/')) return n.link;
+      if (n.link === '/integrations' && user?.role === 'creator') return base;
+      return `${base}${n.link.startsWith('/') ? '' : '/'}${n.link}`;
+    }
+
+    if (n.contentId) {
+      const cid = typeof n.contentId === 'object' ? n.contentId._id : n.contentId;
+      const ctype = typeof n.contentId === 'object' ? n.contentId.type : null;
+      if (ctype === 'article') return `${base}/blog`;
+      if (cid) return `${base}/studio/${cid}`;
+    }
+
+    return base;
+  }
+
   async function handleClick(n) {
-    if (!n.read) {
-      await api.patch(`/api/notifications/${n._id}/read`, {});
+    try {
+      if (!n.read) {
+        await api.patch(`/api/notifications/${n._id}/read`, {});
+      }
+    } catch {
+      // ignore read-mark error so navigation still works
     }
     setOpen(false);
-    if (n.contentId) navigate(`/studio/${n.contentId}`);
+    navigate(resolveNotificationTarget(n));
     load();
   }
 

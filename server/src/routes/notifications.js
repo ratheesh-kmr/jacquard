@@ -9,7 +9,8 @@ router.get('/', async (req, res, next) => {
   try {
     const notifications = await Notification.find({ userId: req.user._id })
       .sort({ createdAt: -1 })
-      .limit(30);
+      .limit(30)
+      .populate('contentId', 'type title status');
     const unreadCount = await Notification.countDocuments({ userId: req.user._id, read: false });
     res.json({ notifications, unreadCount });
   } catch (err) {

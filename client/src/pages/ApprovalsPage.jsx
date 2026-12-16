@@ -7,6 +7,7 @@ import { useToast } from '../components/ui/Toast';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { StatusBadge } from '../components/ui/StatusBadge';
+import { Modal } from '../components/ui/Modal';
 import { LoadingState, EmptyState } from '../components/ui/States';
 import { getWorkspaceHome } from '../../../shared/permissions';
 
@@ -80,8 +81,9 @@ export function ApprovalsPage() {
   const [items, setItems] = useState([]);
   const [recentApproved, setRecentApproved] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [rejectId, setRejectId] = useState(null);
+  const [rejectTarget, setRejectTarget] = useState(null);
   const [comment, setComment] = useState('');
+  const [rejecting, setRejecting] = useState(false);
   const [publishingId, setPublishingId] = useState(null);
   const [progress, setProgress] = useState(null);
   const canAct = user?.role === 'admin' || user?.role === 'manager';
@@ -236,19 +238,30 @@ export function ApprovalsPage() {
     }
   }
 
-  async function handleReject(id) {
-    if (!comment.trim()) {
-      addToast('Please enter a rejection comment', 'error');
+  function openRejectModal(item) {
+    setRejectTarget(item);
+    setComment('');
+  }
+
+  async function handleReject(e) {
+    e?.preventDefault();
+    if (!rejectTarget) return;
+    const trimmed = comment.trim();
+    if (trimmed.length < 5) {
+      addToast('Please provide clear feedback (at least 5 characters)', 'error');
       return;
     }
+    setRejecting(true);
     try {
-      await api.post(`/api/content/${id}/reject`, { comment });
-      addToast('Returned to draft with feedback', 'success');
-      setRejectId(null);
+      await api.post(`/api/content/${rejectTarget._id}/reject`, { comment: trimmed });
+      addToast(`Rejected and notified ${rejectTarget.createdBy?.name || 'the creator'} with feedback`, 'success');
+      setRejectTarget(null);
       setComment('');
       load();
     } catch (err) {
       addToast(err.message || 'Failed to reject', 'error');
+    } finally {
+      setRejecting(false);
     }
   }
 
@@ -325,7 +338,7 @@ export function ApprovalsPage() {
                         )}
                         {isBusy ? 'Approving & Posting...' : 'Approve & Publish'}
                       </Button>
-                      <Button variant="secondary" size="sm" onClick={() => setRejectId(item._id)} disabled={Boolean(publishingId)}>
+                      <Button variant="secondary" size="sm" onClick={() => openRejectModal(item)} disabled={Boolean(publishingId)}>
                         <X className="h-4 w-4" /> Reject
                       </Button>
                     </div>
@@ -335,24 +348,6 @@ export function ApprovalsPage() {
                 <p className="rounded-xl bg-surface-container-low p-3 text-sm text-on-surface whitespace-pre-wrap line-clamp-6">
                   {formatPreviewBody(item)}
                 </p>
-
-                {rejectId === item._id && (
-                  <div className="flex flex-wrap items-center gap-2 border-t border-outline-variant pt-3">
-                    <input
-                      type="text"
-                      value={comment}
-                      onChange={(e) => setComment(e.target.value)}
-                      placeholder="Reason for requesting changes (required)..."
-                      className="flex-1 rounded-xl border border-outline-variant bg-white px-3 py-2 text-sm"
-                    />
-                    <Button size="sm" onClick={() => handleReject(item._id)}>
-                      Confirm Reject
-                    </Button>
-                    <Button variant="ghost" size="sm" onClick={() => setRejectId(null)}>
-                      Cancel
-                    </Button>
-                  </div>
-                )}
               </Card>
             );
           })}
@@ -398,6 +393,80 @@ export function ApprovalsPage() {
           </div>
         )}
       </div>
+
+      <Modal
+        open={Boolean(rejectTarget)}
+        onClose={() => {
+          if (!rejecting) {
+            setRejectTarget(null);
+            setComment('');
+          }
+        }}
+        title="Reject & Send Feedback"
+      >
+        <form onSubmit={handleReject} className="space-y-4">
+          <div className="rounded-xl bg-surface-container-low p-3 text-xs text-on-surface-variant">
+            <p className="font-medium text-on-surface">{rejectTarget?.title || 'Untitled'}</p>
+            <p className="mt-0.5">
+              Creator: {rejectTarget?.createdBy?.name || 'Unknown'} · This feedback will be sent directly to the creator&apos;s notifications.
+            </p>
+          </div>
+
+          <div className="space-y-1.5">
+            <p className="text-xs font-medium text-on-surface-variant">Quick feedback suggestions</p>
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                'Align tone with brand voice',
+                'Clarify the call-to-action',
+                'Fix typos or formatting',
+                'Add supporting details or stats',
+              ].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setComment((prev) => (prev.trim() ? `${prev.trim()}. ${preset}` : preset))}
+                  className="rounded-full border border-outline-variant bg-surface-container-lowest px-2.5 py-1 text-xs text-on-surface hover:bg-surface-container"
+                >
+                  + {preset}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="reject-feedback" className="block text-xs font-medium text-on-surface">
+              Feedback for creator <span className="text-error">*</span>
+            </label>
+            <textarea
+              id="reject-feedback"
+              rows={4}
+              required
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              placeholder="Explain what needs to be updated before this can be approved..."
+              className="w-full rounded-xl border border-outline-variant bg-white p-3 text-sm text-on-surface outline-none focus:border-primary"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={rejecting}
+              onClick={() => {
+                setRejectTarget(null);
+                setComment('');
+              }}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" size="sm" disabled={rejecting || comment.trim().length < 5}>
+              {rejecting ? 'Sending Feedback...' : 'Send Feedback & Reject'}
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

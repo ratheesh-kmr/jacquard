@@ -33,6 +33,8 @@ import {
   FileText,
 } from 'lucide-react';
 import { api, apiFetch } from '../lib/api';
+import { useAuth } from '../context/AuthContext';
+import { getWorkspaceHome } from '../../../shared/permissions';
 import { ALLOWED_IMAGE_TYPES, PLATFORM_LIMITS, validatePlatformPost } from '../lib/limits';
 import { useToast } from '../components/ui/Toast';
 import { StatusBadge } from '../components/ui/StatusBadge';
@@ -69,8 +71,12 @@ export function StudioPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { addToast } = useToast();
+  const { user } = useAuth();
+  const workspaceHome = getWorkspaceHome(user?.role);
 
   const [loading, setLoading] = useState(Boolean(id));
+  const [myPosts, setMyPosts] = useState([]);
+  const [postsLoading, setPostsLoading] = useState(true);
   const [accounts, setAccounts] = useState([]);
   const [selectedIds, setSelectedIds] = useState([]);
   const [overrides, setOverrides] = useState({});
@@ -96,6 +102,22 @@ export function StudioPage() {
   const [aiLoading, setAiLoading] = useState(false);
   const [recommendedHashtags, setRecommendedHashtags] = useState(RECOMMENDED_HASHTAGS);
   const [alternatives, setAlternatives] = useState([]);
+
+  async function loadMyPosts() {
+    setPostsLoading(true);
+    try {
+      const res = await api.get('/api/content?type=post');
+      setMyPosts(res.items || res.contents || []);
+    } catch {
+      // ignore list errors
+    } finally {
+      setPostsLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadMyPosts();
+  }, []);
 
   useEffect(() => {
     async function init() {
@@ -191,11 +213,13 @@ export function StudioPage() {
         setStatus(res.content.status);
         setVersion(res.content.version);
         addToast('Saved changes', 'success');
+        loadMyPosts();
         return res.content._id;
       } else {
         const res = await api.post('/api/content', payload);
         addToast('Draft created', 'success');
-        navigate(`/studio/${res.content._id}`, { replace: true });
+        loadMyPosts();
+        navigate(`${workspaceHome}/studio/${res.content._id}`, { replace: true });
         return res.content._id;
       }
     } catch (err) {
@@ -218,6 +242,7 @@ export function StudioPage() {
     try {
       const res = await api.post(`/api/content/${savedId}/submit`, {});
       setStatus(res.content.status);
+      loadMyPosts();
       addToast('Submitted for review', 'success');
     } catch (err) {
       addToast(err.message || 'Submit failed', 'error');
@@ -1045,6 +1070,104 @@ export function StudioPage() {
             </div>
           )}
         </aside>
+      </section>
+
+      {/* Creator Approval Status Section */}
+      <section className="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-display text-lg font-semibold text-on-surface">
+              Content Approval Status
+            </h2>
+            <p className="text-xs text-on-surface-variant">
+              Track your AI Content Studio posts across draft, pending review, approved, and published stages.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={loadMyPosts}
+            className="inline-flex items-center gap-1.5 rounded-full border border-outline-variant bg-surface-container-lowest px-3 py-1.5 text-xs font-medium text-on-surface hover:bg-surface-container"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${postsLoading ? 'animate-spin' : ''}`} />
+            Refresh
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+          {[
+            { key: 'draft', label: 'Draft' },
+            { key: 'in_review', label: 'In Review' },
+            { key: 'approved', label: 'Approved' },
+            { key: 'scheduled', label: 'Scheduled' },
+            { key: 'published', label: 'Published' },
+            { key: 'failed', label: 'Failed' },
+          ].map((s) => {
+            const count = myPosts.filter((p) => p.status === s.key).length;
+            return (
+              <div
+                key={s.key}
+                className="rounded-xl border border-outline-variant bg-surface-container-low px-3 py-2.5 text-center"
+              >
+                <p className="text-[11px] font-medium uppercase tracking-wide text-on-surface-variant">
+                  {s.label}
+                </p>
+                <p className="mt-0.5 font-mono text-lg font-bold text-on-surface">{count}</p>
+              </div>
+            );
+          })}
+        </div>
+
+        {postsLoading && myPosts.length === 0 ? (
+          <p className="py-4 text-center text-xs text-on-surface-variant">Loading your studio posts...</p>
+        ) : myPosts.length === 0 ? (
+          <p className="py-4 text-center text-xs text-on-surface-variant">
+            No AI Content Studio posts yet. Save a draft or submit a post for review to track its approval status here.
+          </p>
+        ) : (
+          <div className="divide-y divide-outline-variant/60">
+            {myPosts.map((post) => {
+              const displayTitle =
+                post.title?.trim() ||
+                (post.body ? post.body.replace(/\s+/g, ' ').slice(0, 72) : 'Untitled Post');
+              const approvalNote =
+                post.status === 'in_review'
+                  ? 'Pending manager approval'
+                  : post.status === 'approved'
+                  ? 'Approved — ready to schedule or publish'
+                  : post.status === 'scheduled'
+                  ? 'Approved & scheduled for publishing'
+                  : post.status === 'published'
+                  ? 'Published to connected platform(s)'
+                  : post.status === 'failed'
+                  ? 'Publishing failed — check target details'
+                  : 'Draft — not yet submitted for review';
+
+              return (
+                <div
+                  key={post._id}
+                  className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-1 last:pb-1"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-on-surface">{displayTitle}</p>
+                    <p className="mt-0.5 text-xs text-on-surface-variant">
+                      {approvalNote} · Updated {new Date(post.updatedAt).toLocaleString()}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2.5 shrink-0">
+                    <StatusBadge status={post.status} />
+                    <button
+                      type="button"
+                      onClick={() => navigate(`${workspaceHome}/studio/${post._id}`)}
+                      className="rounded-full border border-outline-variant bg-surface-container-lowest px-3 py-1 text-xs font-medium text-on-surface hover:bg-surface-container"
+                    >
+                      Open
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </section>
     </div>
   );

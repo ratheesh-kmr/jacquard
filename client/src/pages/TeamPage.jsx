@@ -58,6 +58,11 @@ export function TeamPage() {
   if (isLoading) return <LoadingState label="Loading team..." />;
   if (error) return <ErrorState message={error.message} onRetry={refetch} />;
 
+  const users = data?.users || [];
+  const totalPublishedPosts = users.reduce((acc, u) => acc + (u.stats?.publishedPosts || 0), 0);
+  const totalPublishedBlogs = users.reduce((acc, u) => acc + (u.stats?.publishedBlogs || 0), 0);
+  const totalPublishedAll = totalPublishedPosts + totalPublishedBlogs;
+
   const columns = [
     { key: 'name', header: 'Name' },
     { key: 'email', header: 'Email' },
@@ -74,6 +79,33 @@ export function TeamPage() {
             { value: 'creator', label: 'Creator' },
           ]}
         />
+      ),
+    },
+    {
+      key: 'publishedPosts',
+      header: 'Published Posts',
+      render: (row) => (
+        <span className="font-mono text-sm font-medium text-on-surface">
+          {row.stats?.publishedPosts ?? 0}
+        </span>
+      ),
+    },
+    {
+      key: 'publishedBlogs',
+      header: 'Published Blogs',
+      render: (row) => (
+        <span className="font-mono text-sm font-medium text-on-surface">
+          {row.stats?.publishedBlogs ?? 0}
+        </span>
+      ),
+    },
+    {
+      key: 'totalPublished',
+      header: 'Total Published',
+      render: (row) => (
+        <span className="font-mono text-sm font-semibold text-primary">
+          {row.stats?.totalPublished ?? 0}
+        </span>
       ),
     },
     {
@@ -98,12 +130,32 @@ export function TeamPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-2xl font-semibold text-on-surface">Team & Roles</h1>
         <Button onClick={() => setOpen(true)}>Invite member</Button>
       </div>
+
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        <Card className="p-4">
+          <p className="text-xs uppercase tracking-wider text-on-surface-variant">Team Members</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-on-surface">{users.length}</p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-xs uppercase tracking-wider text-on-surface-variant">Published Posts</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-on-surface">{totalPublishedPosts}</p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-xs uppercase tracking-wider text-on-surface-variant">Published Blogs</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-on-surface">{totalPublishedBlogs}</p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-xs uppercase tracking-wider text-on-surface-variant">Total Published</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-primary">{totalPublishedAll}</p>
+        </Card>
+      </div>
+
       <Card>
-        <Table columns={columns} data={data?.users || []} keyField="id" />
+        <Table columns={columns} data={users} keyField="id" />
       </Card>
 
       <Modal open={open} onClose={() => setOpen(false)} title="Invite team member">
