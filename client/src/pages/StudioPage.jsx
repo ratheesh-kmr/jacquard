@@ -32,7 +32,7 @@ import {
   Twitter,
   FileText,
 } from 'lucide-react';
-import { api } from '../lib/api';
+import { api, apiFetch } from '../lib/api';
 import { ALLOWED_IMAGE_TYPES, PLATFORM_LIMITS, validatePlatformPost } from '../lib/limits';
 import { useToast } from '../components/ui/Toast';
 import { StatusBadge } from '../components/ui/StatusBadge';
@@ -163,15 +163,10 @@ export function StudioPage() {
     const formData = new FormData();
     formData.append('image', file);
     try {
-      const csrf = document.cookie.match(/jacquard_csrf=([^;]+)/)?.[1] || '';
-      const res = await fetch('/api/content/upload', {
+      const data = await apiFetch('/api/content/upload', {
         method: 'POST',
-        credentials: 'include',
-        headers: { 'x-csrf-token': csrf },
         body: formData,
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Upload failed');
       setMedia((prev) => [...prev, data.media]);
       addToast('Image uploaded', 'success');
     } catch (err) {
