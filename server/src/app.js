@@ -61,9 +61,10 @@ export function createApp() {
   app.use('/api/brand', brandRoutes);
   app.use('/api/content', contentRoutes);
   app.use('/api/content', contentWorkflowRoutes);
+  app.use('/api/integrations', integrationsRoutes);
+  app.use('/api/connect', integrationsRoutes);
   app.use('/api', socialAccountsRoutes);
   app.use('/api/notifications', notificationsRoutes);
-  app.use('/api/integrations', integrationsRoutes);
   app.use('/api/calendar', calendarRoutes);
   app.use('/api/ai', aiRoutes);
   app.use('/api/ai', aiBlogAndCampaignRoutes);

@@ -60,6 +60,9 @@ export class LinkedInConnector extends BaseConnector {
     }
 
     const tokenData = await tokenRes.json();
+    if (!tokenData?.access_token) {
+      throw new AuthExpiredError('LinkedIn token exchange returned no access_token');
+    }
     const userRes = await fetch('https://api.linkedin.com/v2/userinfo', {
       headers: { Authorization: `Bearer ${tokenData.access_token}` },
     });

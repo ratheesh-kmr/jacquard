@@ -87,7 +87,7 @@ describe('Role Workspaces, Permissions & Ownership', () => {
     expect(listRes.body.items.some((i) => i._id === creator1ContentId)).toBe(false);
   });
 
-  it('blocks admin from approving their own content', async () => {
+  it('allows admin and manager to approve their own posts/blogs while blocking creators', async () => {
     const createRes = await request(app)
       .post('/api/content')
       .set('Cookie', adminAuth.cookies)
@@ -103,15 +103,43 @@ describe('Role Workspaces, Permissions & Ownership', () => {
       .set('Cookie', adminAuth.cookies)
       .set('x-csrf-token', adminAuth.csrf)
       .send({});
-    expect(approveSelf.status).toBe(403);
+    expect(approveSelf.status).toBe(200);
+    expect(approveSelf.body.content.status).toBe('approved');
 
-    // Manager can approve admin's content
-    const approveMgr = await request(app)
-      .post(`/api/content/${adminContentId}/approve`)
+    // Manager can approve their own blog article
+    const mgrBlogRes = await request(app)
+      .post('/api/content')
+      .set('Cookie', managerAuth.cookies)
+      .set('x-csrf-token', managerAuth.csrf)
+      .send({ type: 'article', title: 'Manager Blog', body: '<p>Manager blog body</p>' });
+    expect(mgrBlogRes.status).toBe(201);
+    const mgrBlogId = mgrBlogRes.body.content._id;
+    await Content.findByIdAndUpdate(mgrBlogId, { status: 'in_review' });
+
+    const approveMgrSelf = await request(app)
+      .post(`/api/content/${mgrBlogId}/approve`)
       .set('Cookie', managerAuth.cookies)
       .set('x-csrf-token', managerAuth.csrf)
       .send({});
-    expect(approveMgr.status).toBe(200);
+    expect(approveMgrSelf.status).toBe(200);
+    expect(approveMgrSelf.body.content.status).toBe('approved');
+
+    // Creator cannot approve content (even their own)
+    const creatorBlogRes = await request(app)
+      .post('/api/content')
+      .set('Cookie', creator1Auth.cookies)
+      .set('x-csrf-token', creator1Auth.csrf)
+      .send({ type: 'article', title: 'Creator Blog', body: '<p>Creator blog body</p>' });
+    expect(creatorBlogRes.status).toBe(201);
+    const creatorBlogId = creatorBlogRes.body.content._id;
+    await Content.findByIdAndUpdate(creatorBlogId, { status: 'in_review' });
+
+    const creatorApprove = await request(app)
+      .post(`/api/content/${creatorBlogId}/approve`)
+      .set('Cookie', creator1Auth.cookies)
+      .set('x-csrf-token', creator1Auth.csrf)
+      .send({});
+    expect(creatorApprove.status).toBe(400);
   });
 
   it('enforces role boundaries on integrations, ai-usage, team, and calendar', async () => {

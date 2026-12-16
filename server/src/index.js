@@ -19,7 +19,10 @@ async function start() {
       `[api] LinkedIn: ${env.LINKEDIN_CLIENT_ID && env.LINKEDIN_CLIENT_SECRET ? 'configured' : 'missing'} (dryRun=${env.LINKEDIN_DRY_RUN})`
     );
     console.log(
-      `[api] AI (Gemini): ${env.GEMINI_API_KEY ? 'configured' : 'missing'} (model=${env.GEMINI_MODEL || 'gemini-2.5-flash'}, mock=${env.AI_MOCK})`
+      `[api] AI (Gemini): ${env.GEMINI_API_KEY ? 'configured' : 'missing'} (model=${env.GEMINI_MODEL || 'gemini-3.5-flash-lite'}, mock=${env.AI_MOCK})`
+    );
+    console.log(
+      `[api] AI (Grok fallback): ${env.GROK_API_KEY ? 'configured' : 'missing'} (model=${env.GROK_MODEL || 'grok-3-mini'})`
     );
   });
 }

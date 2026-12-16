@@ -43,8 +43,8 @@ export async function transitionContent({ content, toStatus, actor, comment = ''
     throw err;
   }
 
-  if (toStatus === 'approved' && (role === 'creator' || String(content.createdBy) === String(actor._id))) {
-    const err = new Error('Users cannot approve their own content');
+  if (toStatus === 'approved' && role === 'creator') {
+    const err = new Error('Creators cannot approve content');
     err.status = 403;
     throw err;
   }

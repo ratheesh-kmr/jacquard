@@ -19,7 +19,9 @@ const envSchema = z.object({
   DEVTO_DRAFT_MODE: z.string().optional().default('true'),
   GEMINI_API_KEY: z.string().optional().default(''),
   GEMINI_MODEL: z.string().optional().default(''),
-  AI_MOCK: z.string().optional().default('true'),
+  GROK_API_KEY: z.string().optional().default(''),
+  GROK_MODEL: z.string().optional().default(''),
+  AI_MOCK: z.string().optional().default(''),
   SMTP_USER: z.string().optional().default(''),
   SMTP_PASS: z.string().optional().default(''),
 });

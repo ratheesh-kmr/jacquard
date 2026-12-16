@@ -16,17 +16,28 @@ const outlineSchema = z.object({
 
 router.post('/blog/outline', async (req, res, next) => {
   try {
-    const { brief, keyword = '' } = req.body;
-    if (!brief?.trim()) return res.status(400).json({ error: 'Brief is required' });
+    const { brief = '', title = '', keyword = '' } = req.body;
+    const topic = brief.trim() || title.trim();
+    if (!topic) return res.status(400).json({ error: 'Brief or title is required' });
     const brandContext = await getBrandContext();
 
     const result = await generateStructured({
       feature: 'blog_outline',
       userId: req.user._id,
-      prompt: `Brand:\n${brandContext}\nBrief: ${brief}\nTarget Keyword: ${keyword}\nReturn JSON: { "title": "...", "sections": [{ "heading": "...", "points": ["..."] }] }`,
+      allowFallback: false,
+      prompt: [
+        `Brand Context:\n${brandContext}`,
+        `Brief: ${topic}`,
+        title.trim() ? `Working Title: ${title.trim()}` : '',
+        keyword.trim() ? `Target SEO Keyword: ${keyword.trim()}` : '',
+        'Create a comprehensive, well-structured blog outline with 4 to 6 distinct sections and 2 to 4 concrete talking points per section.',
+        'Return ONLY valid JSON: { "title": "...", "sections": [{ "heading": "...", "points": ["..."] }] }',
+      ]
+        .filter(Boolean)
+        .join('\n\n'),
       schema: outlineSchema,
       mockFn: () => ({
-        title: `${brief.trim().slice(0, 55)}${keyword ? ` — ${keyword}` : ''}`,
+        title: `${topic.slice(0, 55)}${keyword ? ` — ${keyword}` : ''}`,
         sections: [
           { heading: 'Why This Matters Now', points: ['Industry context', 'Key challenge'] },
           { heading: `Core Strategy for ${keyword || 'Your Team'}`, points: ['Actionable step 1', 'Actionable step 2'] },
@@ -49,27 +60,52 @@ const articleSchema = z.object({
 
 router.post('/blog/article', async (req, res, next) => {
   try {
-    const { title, sections = [], keyword = '' } = req.body;
-    if (!title?.trim()) return res.status(400).json({ error: 'Title is required' });
+    const { title = '', brief = '', sections = [], keyword = '' } = req.body;
+    const resolvedTitle = title.trim() || brief.trim();
+    if (!resolvedTitle) return res.status(400).json({ error: 'Title or brief is required' });
     const brandContext = await getBrandContext();
+
+    const outlineText =
+      Array.isArray(sections) && sections.length > 0
+        ? JSON.stringify(sections)
+        : 'No pre-built outline provided — create 4 to 6 logical, well-paced H2 sections with clear subpoints.';
 
     const result = await generateStructured({
       feature: 'blog_article',
       userId: req.user._id,
-      prompt: `Brand:\n${brandContext}\nTitle: ${title}\nKeyword: ${keyword}\nOutline:\n${JSON.stringify(sections)}\nReturn JSON: { "title": "...", "html": "<h2>...</h2><p>...</p>", "excerpt": "...", "tags": ["tag1"] }`,
+      maxOutputTokens: 8192,
+      allowFallback: false,
+      systemInstruction:
+        'You are a senior editorial writer and SEO strategist. Write complete, publication-ready, long-form blog articles in clean semantic HTML (<h2>, <h3>, <p>, <ul>, <li>, <strong>). Never truncate, summarize, or use placeholders. Respond ONLY with valid JSON.',
+      prompt: [
+        `Brand Context:\n${brandContext}`,
+        `Title: ${resolvedTitle}`,
+        brief.trim() ? `Brief / Topic Details: ${brief.trim()}` : '',
+        keyword.trim() ? `Primary SEO Keyword (weave naturally into intro, headings, and body): ${keyword.trim()}` : '',
+        `Outline:\n${outlineText}`,
+        'Requirements:',
+        '1. Write a complete, in-depth article (900-1400 words) in clean semantic HTML suitable for a rich-text editor (no <html>, <head>, <body>, or markdown).',
+        '2. Start with a compelling introductory <p> hook (do not repeat the H1 title inside html).',
+        '3. Expand EVERY section in the outline into thorough, actionable paragraphs (<p>) and bullet lists (<ul><li>...</li></ul>) or <h3> subsections where helpful.',
+        '4. End with a concrete Conclusion section and takeaway.',
+        '5. Provide a crisp 1-2 sentence excerpt and 3-5 lowercase topic tags.',
+        'Return ONLY valid JSON: { "title": "...", "html": "<p>...</p><h2>...</h2><p>...</p>", "excerpt": "...", "tags": ["tag1", "tag2"] }',
+      ]
+        .filter(Boolean)
+        .join('\n\n'),
       schema: articleSchema,
       mockFn: () => {
         const bodySections = (sections.length ? sections : [{ heading: 'Overview', points: ['Key takeaway'] }])
           .map(
             (s) =>
-              `<h2>${s.heading}</h2><p>${s.points.join('. ')}. ${keyword ? `Focusing on ${keyword} helps teams deliver consistent, measurable results across every channel.` : 'Consistent execution helps teams deliver measurable results.'}</p>`
+              `<h2>${s.heading}</h2><p>${(s.points || []).join('. ')}. ${keyword ? `Focusing on ${keyword} helps teams deliver consistent, measurable results across every channel.` : 'Consistent execution helps teams deliver measurable results.'}</p>`
           )
           .join('');
-        const html = `<p>${title} — a practical guide for modern marketing teams.</p>${bodySections}<h2>Conclusion</h2><p>Start small, measure what resonates, and iterate with your brand voice.</p>`;
+        const html = `<p>${resolvedTitle} — a practical guide for modern marketing teams.</p>${bodySections}<h2>Conclusion</h2><p>Start small, measure what resonates, and iterate with your brand voice.</p>`;
         return {
-          title,
+          title: resolvedTitle,
           html,
-          excerpt: `A practical guide to ${title.toLowerCase()}.`,
+          excerpt: `A practical guide to ${resolvedTitle.toLowerCase()}.`,
           tags: [keyword || 'strategy', 'marketing'].filter(Boolean),
         };
       },

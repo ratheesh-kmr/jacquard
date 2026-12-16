@@ -37,8 +37,10 @@ function maybeThrowSimulatedError(platform, account) {
 
 export class MockConnector extends BaseConnector {
   async getAuthUrl(state, opts = {}) {
-    const redirect = opts.redirectUri || `${env.CLIENT_URL}/integrations`;
-    return `${redirect}?mock_oauth=${this.platform}&state=${encodeURIComponent(state)}`;
+    if (opts.redirectUri) {
+      return `${opts.redirectUri}?mock_oauth=${this.platform}&state=${encodeURIComponent(state)}`;
+    }
+    return `/api/integrations/${this.platform}/callback?code=mock_code_${Date.now()}&state=${encodeURIComponent(state)}`;
   }
 
   async handleCallback({ code = 'mock_code' } = {}) {

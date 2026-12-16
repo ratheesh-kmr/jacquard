@@ -142,11 +142,13 @@ export async function processTarget(target, { now = new Date() } = {}) {
   await target.save();
 
   try {
-    const result = await connector.publish({
-      account,
-      content,
+    const result = await connector.publish(account, {
+      title: content.title,
       text: target.text || content.body,
+      body_markdown: content.body,
       media: content.media || [],
+      tags: content.tags || [],
+      published: true,
     });
     target.status = 'published';
     target.externalId = result?.externalId || `ext_${Date.now()}`;
@@ -155,7 +157,15 @@ export async function processTarget(target, { now = new Date() } = {}) {
     target.lockedBy = null;
     await target.save();
     await syncContentStatus(target.contentId);
-    return { outcome: 'published', externalId: target.externalId };
+    return {
+      outcome: 'published',
+      externalId: target.externalId,
+      url: result?.url || null,
+      simulated: Boolean(result?.simulated),
+      label: result?.label || null,
+      draft: Boolean(result?.draft),
+      state: result?.state || null,
+    };
   } catch (err) {
     await handlePublishError(target, account, content, err, now);
     return { outcome: target.status, error: err?.message };
