@@ -2,6 +2,9 @@
 
 ### AI-Powered Social Media & Content Automation Platform
 
+**Live App:** [https://jacquard-ruby.vercel.app/](https://jacquard-ruby.vercel.app/)  
+**API Server:** [https://jacquard-ai.onrender.com](https://jacquard-ai.onrender.com)
+
 Jacquard AI is an intelligent, centralized marketing automation platform designed to streamline content creation, social media management, blog publishing, approval workflows, and performance analytics.
 
 Built using the MERN stack, Jacquard AI enables marketing teams to manage their entire content lifecycle from a single workspace. By combining artificial intelligence with automated publishing and collaborative workflows, the platform aims to reduce manual effort and improve marketing productivity.
