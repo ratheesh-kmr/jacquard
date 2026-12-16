@@ -8,7 +8,9 @@ export const CSRF_COOKIE = 'jacquard_csrf';
 
 export async function requireAuth(req, _res, next) {
   try {
-    const token = req.cookies?.[TOKEN_COOKIE];
+    const authHeader = req.get('authorization') || '';
+    const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    const token = req.cookies?.[TOKEN_COOKIE] || bearerToken;
     if (!token) {
       return next(new AppError(401, 'Authentication required', 'UNAUTHORIZED'));
     }
@@ -41,6 +43,11 @@ export function requireRole(...roles) {
 export function csrfProtection(req, _res, next) {
   const safeMethods = ['GET', 'HEAD', 'OPTIONS'];
   if (safeMethods.includes(req.method)) return next();
+
+  const authHeader = req.get('authorization') || '';
+  if (!req.cookies?.[TOKEN_COOKIE] && authHeader.startsWith('Bearer ')) {
+    return next();
+  }
 
   const cookieToken = req.cookies?.[CSRF_COOKIE];
   const headerToken = req.get('x-csrf-token');
