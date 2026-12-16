@@ -1,254 +1,513 @@
 import { Link } from 'react-router-dom';
+import {
+  ArrowRight,
+  BarChart2,
+  Bell,
+  Calendar,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  FileText,
+  Home,
+  Layers,
+  Send,
+  Settings,
+  ShieldCheck,
+  Sparkles,
+  TrendingUp,
+  User,
+} from 'lucide-react';
+
+const WEEKLY_BARS = [
+  { day: 'Mon', prev: 34, curr: 48 },
+  { day: 'Tue', prev: 42, curr: 58 },
+  { day: 'Wed', prev: 48, curr: 68 },
+  { day: 'Thu', prev: 52, curr: 72 },
+  { day: 'Fri', prev: 62, curr: 90 },
+  { day: 'Sat', prev: 54, curr: 74 },
+  { day: 'Sun', prev: 66, curr: 96 },
+];
+
+const UPCOMING_POSTS = [
+  {
+    title: 'Product launch teaser',
+    time: 'Tue, 10:00 AM',
+    platform: 'IG',
+    badgeBg: 'bg-pink-50 text-pink-600 border-pink-200',
+    thumbBg: 'from-emerald-100 to-teal-50',
+  },
+  {
+    title: 'Behind the scenes',
+    time: 'Wed, 2:00 PM',
+    platform: 'in',
+    badgeBg: 'bg-sky-50 text-sky-700 border-sky-200',
+    thumbBg: 'from-slate-100 to-indigo-50',
+  },
+  {
+    title: 'Tips for higher engagement',
+    time: 'Fri, 11:00 AM',
+    platform: 'X',
+    badgeBg: 'bg-neutral-100 text-neutral-800 border-neutral-200',
+    thumbBg: 'from-emerald-50 to-violet-100',
+  },
+];
+
+const AI_ACTIVITIES = [
+  { text: 'Generated 3 post ideas for next week', time: '10 min ago' },
+  { text: 'Created a social caption for your product update', time: '26 min ago' },
+  { text: 'Drafted a multi-channel campaign plan', time: '47 min ago' },
+];
+
+const FEATURES = [
+  {
+    icon: Sparkles,
+    title: 'AI Content Studio',
+    description:
+      'Draft channel-native posts with live Instagram, LinkedIn, Facebook, and X previews that respect character and media limits.',
+  },
+  {
+    icon: ShieldCheck,
+    title: 'Approval Guardrails',
+    description:
+      'Role-based review queues ensure nothing publishes without manager sign-off, feedback tracking, and brand-tone verification.',
+  },
+  {
+    icon: BarChart2,
+    title: 'Unified Analytics',
+    description:
+      'Track reach, impressions, engagement rate, and per-blog performance across social channels and CMS blogs in one view.',
+  },
+  {
+    icon: FileText,
+    title: 'Blog & Campaign Repackaging',
+    description:
+      'Generate long-form articles with SEO & readability scores, then publish to DEV.to or repackage into social posts.',
+  },
+  {
+    icon: Calendar,
+    title: 'Timezone-Aware Scheduling',
+    description:
+      'Schedule in your local timezone with UTC storage, AI best-time hints, and drag-and-drop calendar rescheduling.',
+  },
+  {
+    icon: Send,
+    title: 'Isolated Publishing & Retries',
+    description:
+      'Per-platform isolation, idempotency keys, exponential backoff, and approval-hash verification at publish time.',
+  },
+];
 
 export function LandingPage() {
   return (
-    <div className="relative min-h-screen overflow-x-hidden bg-surface text-on-surface font-body antialiased selection:bg-emerald-soft selection:text-primary">
+    <div className="relative min-h-screen overflow-x-hidden bg-[#F5F4FA] text-[#171717] font-body antialiased selection:bg-[#E6F8F1] selection:text-[#087F5B]">
+      {/* Soft ambient radial glows matching lavender + emerald theme */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[760px] overflow-hidden">
+        <div className="absolute left-1/2 top-14 h-[420px] w-[760px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(22,185,129,0.16)_0%,rgba(230,248,241,0.35)_42%,rgba(245,244,250,0)_74%)] blur-2xl" />
+        <div className="absolute -left-24 top-40 h-80 w-80 rounded-full bg-[radial-gradient(circle,rgba(79,70,229,0.08)_0%,transparent_70%)] blur-2xl" />
+        <div className="absolute -right-24 top-48 h-80 w-80 rounded-full bg-[radial-gradient(circle,rgba(22,185,129,0.10)_0%,transparent_70%)] blur-2xl" />
+      </div>
+
       {/* Top Floating Pill Navigation */}
-      <header className="sticky top-0 z-40 pt-gutter-lg px-gutter-md md:px-page-margin">
-        <div className="max-w-7xl mx-auto">
+      <header className="sticky top-4 z-40 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-6xl">
           <nav
             aria-label="Primary"
-            className="flex items-center justify-between gap-gutter-md px-gutter-lg py-3 rounded-full bg-surface-container-lowest/80 backdrop-blur-xl border border-outline-variant/80 shadow-sm"
+            className="flex items-center justify-between gap-4 rounded-full border border-[#E2E1EC]/90 bg-white/85 px-4 py-2.5 shadow-[0_8px_30px_rgba(23,23,23,0.05)] backdrop-blur-xl sm:px-6"
           >
             <Link to="/" className="flex items-center gap-2.5 shrink-0">
-              <span className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-on-primary shadow-sm">
-                <span className="material-symbols-outlined text-title-md">auto_awesome</span>
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#087F5B] text-white shadow-sm">
+                <Sparkles className="h-4 w-4" />
               </span>
-              <span className="font-headline text-title-md text-on-surface tracking-tight">Jacquard.Ai</span>
+              <span className="font-display text-lg font-semibold tracking-tight text-[#171717]">
+                Jacquard.Ai
+              </span>
             </Link>
 
-            <div className="hidden md:flex items-center gap-gutter-lg">
+            <div className="hidden md:flex items-center gap-8">
               <a
                 href="#product"
-                className="font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change"
+                className="text-sm font-medium text-[#5C5C66] transition-colors hover:text-[#171717]"
               >
                 Product
               </a>
               <a
                 href="#features"
-                className="font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change"
+                className="text-sm font-medium text-[#5C5C66] transition-colors hover:text-[#171717]"
               >
                 Features
               </a>
             </div>
 
-            <div className="flex items-center gap-gutter-sm shrink-0">
+            <div className="flex items-center gap-2.5 shrink-0">
               <Link
                 to="/login"
-                className="hidden sm:inline-flex items-center px-gutter-md py-2 rounded-full font-label text-label-lg text-on-surface hover:bg-surface-container transition-colors duration-state-change"
+                className="hidden sm:inline-flex items-center rounded-full border border-[#E2E1EC] bg-white px-4 py-2 text-sm font-medium text-[#171717] transition-colors hover:bg-[#F8F7FC]"
               >
                 Sign In
               </Link>
               <Link
                 to="/login"
-                className="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-2.5 rounded-full bg-primary text-on-primary hover:bg-on-primary-container transition-colors duration-state-change shadow-sm"
+                className="inline-flex items-center justify-center rounded-full bg-[#087F5B] px-5 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#06694B]"
               >
-                <span className="font-label text-label-lg">Get Started</span>
+                Get Started
               </Link>
             </div>
           </nav>
         </div>
       </header>
 
-      {/* Hero Section with Glossy 3D Emerald Fluid Ribbon */}
-      <main className="relative">
-        <section id="product" className="relative pt-16 pb-48 md:pt-24 md:pb-64 px-gutter-md md:px-page-margin">
-          <div className="pointer-events-none absolute inset-x-0 top-6 flex justify-center overflow-hidden">
-            <div className="relative w-full max-w-6xl h-[460px] md:h-[560px] rounded-2xl overflow-hidden opacity-90 bg-gradient-to-br from-emerald-soft via-surface-container-low to-secondary-container">
-              <div className="absolute inset-0 bg-gradient-to-b from-surface/85 via-surface/75 to-surface" />
+      <main className="relative z-10">
+        {/* Hero Section */}
+        <section id="product" className="relative mx-auto max-w-6xl px-4 pt-12 pb-10 sm:px-6 sm:pt-16 lg:px-8">
+          {/* Decorative dotted curve lines on desktop */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 1200 220"
+            className="pointer-events-none absolute inset-x-0 top-24 hidden h-52 w-full text-[#16B981]/35 lg:block"
+            fill="none"
+          >
+            <path
+              d="M 10 175 Q 190 125 320 155"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeDasharray="3 5"
+            />
+            <path
+              d="M 860 155 Q 1000 105 1190 165"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeDasharray="3 5"
+            />
+          </svg>
+
+          {/* Left Floating Status Pill */}
+          <div className="pointer-events-none absolute left-2 top-36 hidden -rotate-3 items-center gap-2.5 rounded-2xl border border-[#E2E1EC] bg-white/95 px-4 py-2.5 shadow-[0_14px_34px_rgba(23,23,23,0.08)] backdrop-blur-md lg:flex">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#E6F8F1] text-[#087F5B]">
+              <Check className="h-3.5 w-3.5" />
+            </span>
+            <span className="text-sm font-medium text-[#171717]">Content approved</span>
+          </div>
+
+          {/* Right Floating Channels Pill */}
+          <div className="pointer-events-none absolute right-2 top-28 hidden rotate-2 flex-col gap-1.5 rounded-2xl border border-[#E2E1EC] bg-white/95 px-4 py-2.5 shadow-[0_14px_34px_rgba(23,23,23,0.08)] backdrop-blur-md lg:flex">
+            <div className="flex items-center gap-2">
+              <Layers className="h-4 w-4 text-[#087F5B]" />
+              <span className="text-xs font-semibold text-[#171717]">4 channels synced</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-pink-50 text-[10px] font-bold text-pink-600">
+                IG
+              </span>
+              <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-neutral-900 text-[10px] font-bold text-white">
+                X
+              </span>
+              <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-sky-600 text-[10px] font-bold text-white">
+                in
+              </span>
+              <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-emerald-600 text-[9px] font-bold text-white">
+                DEV
+              </span>
             </div>
           </div>
 
-          <div className="relative z-10 max-w-4xl mx-auto text-center flex flex-col items-center gap-gutter-lg">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-surface-container-lowest/90 backdrop-blur-md border border-outline-variant shadow-sm">
-              <span className="w-2 h-2 rounded-full bg-emerald-accent" />
-              <span className="font-label text-label-md text-on-surface">Intelligent Content &amp; Social Automation</span>
-            </div>
-
-            <h1 className="font-display text-display-lg-mobile md:text-display-lg text-on-surface text-balance max-w-3xl">
-              Your Entire Marketing Workflow. Powered by AI.
+          {/* Center Hero Copy & CTAs */}
+          <div className="mx-auto flex max-w-3xl flex-col items-center text-center">
+            <h1 className="font-display text-4xl font-bold tracking-tight text-[#171717] sm:text-5xl lg:text-[56px] lg:leading-[1.08]">
+              Your Entire Marketing Workflow.{' '}
+              <span className="text-[#087F5B]">Powered by AI.</span>
             </h1>
 
-            <p className="font-body text-body-lg text-on-surface text-pretty max-w-2xl">
+            <p className="mt-5 max-w-xl text-base text-[#5C5C66] sm:text-lg">
               Create, manage, schedule and analyze your content across every channel from one intelligent workspace.
             </p>
 
-            <div className="flex flex-wrap items-center justify-center gap-gutter-md pt-gutter-xs">
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-3.5">
               <Link
                 to="/app/studio"
-                className="inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-3.5 rounded-full bg-primary text-on-primary hover:bg-on-primary-container transition-colors duration-state-change shadow-md"
+                className="inline-flex items-center gap-2 rounded-full bg-[#087F5B] px-6 py-3 text-sm font-semibold text-white shadow-[0_10px_24px_rgba(8,127,91,0.25)] transition-all hover:bg-[#06694B]"
               >
-                <span className="font-label text-label-lg">Start Creating</span>
-                <span className="material-symbols-outlined text-title-md">arrow_forward</span>
+                <span>Start Creating</span>
+                <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
                 to="/app"
-                className="inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-3.5 rounded-full bg-surface-container-lowest/80 backdrop-blur-xl border border-outline-variant text-on-surface hover:bg-surface-container-lowest transition-colors duration-state-change shadow-sm"
+                className="inline-flex items-center gap-2 rounded-full border border-[#E2E1EC] bg-white/90 px-6 py-3 text-sm font-semibold text-[#171717] shadow-sm transition-colors hover:bg-white"
               >
-                <span className="font-label text-label-lg">Explore Platform</span>
+                Explore Platform
               </Link>
             </div>
           </div>
-        </section>
 
-        {/* Overlapping Translucent Glassmorphic Dashboard Preview */}
-        <section aria-label="Platform preview" className="relative z-20 -mt-36 md:-mt-48 px-gutter-md md:px-page-margin pb-section">
-          <div className="max-w-7xl mx-auto rounded-2xl bg-surface-container-lowest/75 backdrop-blur-2xl border border-surface-container-lowest shadow-xl p-gutter-lg md:p-gutter-xl">
-            {/* Preview Top Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-lg border-b border-outline-variant/60">
-              <div className="flex items-center gap-gutter-md">
-                <span className="w-3 h-3 rounded-full bg-surface-container-highest" />
-                <span className="w-3 h-3 rounded-full bg-surface-container-highest" />
-                <span className="w-3 h-3 rounded-full bg-emerald-accent" />
-                <span className="font-label text-label-md text-on-surface-variant ml-2">
-                  Jacquard Studio • Live Workspace Preview
-                </span>
-              </div>
-              <div className="flex items-center gap-gutter-sm">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container">
-                  <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-                  <span className="font-label text-label-md">4 channels synced</span>
-                </span>
-              </div>
+          {/* Browser Window Dashboard Mockup */}
+          <div className="relative mx-auto mt-12 max-w-5xl">
+            {/* Floating "Post scheduled" badge on right edge */}
+            <div className="pointer-events-none absolute -right-4 top-28 z-20 hidden -rotate-2 items-center gap-2.5 rounded-2xl border border-[#E2E1EC] bg-white px-4 py-2.5 shadow-[0_16px_36px_rgba(23,23,23,0.10)] xl:flex">
+              <Calendar className="h-4 w-4 text-[#5C5C66]" />
+              <span className="text-xs font-semibold text-[#171717]">Post scheduled</span>
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#16B981]/20 text-[#087F5B]">
+                <Check className="h-3 w-3" />
+              </span>
             </div>
 
-            {/* Preview Grid */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg pt-gutter-lg">
-              {/* Weekly Engagement Chart */}
-              <div className="lg:col-span-7 rounded-xl bg-surface-container-lowest/85 border border-outline-variant/70 p-gutter-lg flex flex-col justify-between gap-gutter-lg">
-                <div className="flex items-start justify-between gap-gutter-md">
-                  <div>
-                    <p className="font-label text-label-md text-on-surface-variant">Weekly engagement</p>
-                    <div className="flex items-baseline gap-gutter-sm mt-1">
-                      <span className="font-headline text-headline-lg text-on-surface tabular-nums">142,840</span>
-                      <span className="font-label text-label-md text-primary tabular-nums">+18.4% vs last week</span>
-                    </div>
-                  </div>
-                  <span className="font-mono text-mono-sm text-on-surface-variant px-3 py-1 rounded-full bg-surface-container-low">
-                    Dec 5 – Dec 11
+            <div className="overflow-hidden rounded-2xl border border-[#E2E1EC] bg-white shadow-[0_24px_64px_rgba(23,23,23,0.08)]">
+              {/* macOS Window Chrome */}
+              <div className="flex items-center justify-between border-b border-[#EFEFF6] bg-[#FAFAFD] px-4 py-3">
+                <div className="flex items-center gap-2">
+                  <span className="h-3 w-3 rounded-full bg-[#FF5F56]" />
+                  <span className="h-3 w-3 rounded-full bg-[#FFBD2E]" />
+                  <span className="h-3 w-3 rounded-full bg-[#27C93F]" />
+                </div>
+                <span className="hidden text-xs font-medium text-[#777782] sm:inline">
+                  app.jacquard.ai/dashboard
+                </span>
+                <div className="w-12" />
+              </div>
+
+              {/* App Header inside Mockup */}
+              <div className="flex items-center justify-between border-b border-[#EFEFF6] px-5 py-3">
+                <div className="flex items-center gap-2">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#087F5B] text-white">
+                    <Sparkles className="h-3.5 w-3.5" />
                   </span>
+                  <span className="font-display text-sm font-semibold text-[#171717]">Jacquard.Ai</span>
                 </div>
+                <div className="flex items-center gap-3 text-[#5C5C66]">
+                  <Bell className="h-4 w-4" />
+                  <div className="flex items-center gap-1 rounded-full bg-[#F5F4FA] px-2 py-1">
+                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#E6F8F1] text-[#087F5B]">
+                      <User className="h-3 w-3" />
+                    </span>
+                    <ChevronDown className="h-3 w-3" />
+                  </div>
+                </div>
+              </div>
 
-                {/* Minimal Bar Chart */}
-                <div className="grid grid-cols-7 items-end gap-gutter-sm h-40 pt-gutter-md">
+              {/* Mockup Body: Sidebar + Dashboard Content */}
+              <div className="grid grid-cols-1 md:grid-cols-12">
+                {/* Left Sidebar */}
+                <aside className="hidden border-r border-[#EFEFF6] bg-[#FCFCFE] p-3 md:col-span-3 md:flex md:flex-col md:gap-1 lg:col-span-2">
                   {[
-                    { day: 'Mon', h: 'h-[42%]', cls: 'bg-surface-container-high', labelCls: 'text-on-surface-variant' },
-                    { day: 'Tue', h: 'h-[58%]', cls: 'bg-surface-container-high', labelCls: 'text-on-surface-variant' },
-                    { day: 'Wed', h: 'h-[72%]', cls: 'bg-emerald-soft border border-emerald-accent/40', labelCls: 'text-on-surface-variant' },
-                    { day: 'Thu', h: 'h-[61%]', cls: 'bg-surface-container-high', labelCls: 'text-on-surface-variant' },
-                    { day: 'Fri', h: 'h-[92%]', cls: 'bg-emerald-accent', labelCls: 'text-on-surface' },
-                    { day: 'Sat', h: 'h-[54%]', cls: 'bg-surface-container-high', labelCls: 'text-on-surface-variant' },
-                    { day: 'Sun', h: 'h-[76%]', cls: 'bg-emerald-soft border border-emerald-accent/40', labelCls: 'text-on-surface-variant' },
-                  ].map((bar) => (
-                    <div key={bar.day} className="flex flex-col items-center gap-2 h-full justify-end">
-                      <div className={`w-full rounded-t-md ${bar.cls} ${bar.h}`} />
-                      <span className={`font-label text-label-md ${bar.labelCls}`}>{bar.day}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Right Column: Publishing Status + Active Social Accounts */}
-              <div className="lg:col-span-5 flex flex-col gap-gutter-lg">
-                <div className="rounded-xl bg-surface-container-lowest/85 border border-outline-variant/70 p-gutter-lg">
-                  <div className="flex items-center justify-between mb-gutter-md">
-                    <h2 className="font-headline text-headline-sm text-on-surface">Content publishing status</h2>
-                    <span className="material-symbols-outlined text-primary">schedule_send</span>
-                  </div>
-                  <div className="grid grid-cols-3 gap-gutter-sm">
-                    <div className="rounded-lg bg-surface-container-low p-3">
-                      <p className="font-label text-label-md text-on-surface-variant">Published</p>
-                      <p className="font-headline text-headline-md text-on-surface tabular-nums mt-1">128</p>
-                    </div>
-                    <div className="rounded-lg bg-emerald-soft/70 p-3">
-                      <p className="font-label text-label-md text-primary">Scheduled</p>
-                      <p className="font-headline text-headline-md text-primary tabular-nums mt-1">34</p>
-                    </div>
-                    <div className="rounded-lg bg-surface-container-low p-3">
-                      <p className="font-label text-label-md text-on-surface-variant">In Review</p>
-                      <p className="font-headline text-headline-md text-on-surface tabular-nums mt-1">9</p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="rounded-xl bg-surface-container-lowest/85 border border-outline-variant/70 p-gutter-lg">
-                  <h2 className="font-headline text-headline-sm text-on-surface mb-gutter-md">Active social accounts</h2>
-                  <div className="grid grid-cols-2 gap-gutter-sm">
-                    {['Instagram', 'LinkedIn', 'Facebook', 'X (Twitter)'].map((name) => (
-                      <div key={name} className="flex items-center justify-between rounded-lg bg-surface-container-low px-3 py-2.5">
-                        <span className="font-body text-body-sm text-on-surface">{name}</span>
-                        <span className="w-2 h-2 rounded-full bg-emerald-accent" />
+                    { icon: Home, label: 'Dashboard', active: true },
+                    { icon: FileText, label: 'Content' },
+                    { icon: Calendar, label: 'Calendar' },
+                    { icon: Layers, label: 'Channels' },
+                    { icon: BarChart2, label: 'Analytics' },
+                    { icon: Sparkles, label: 'AI Assistant' },
+                    { icon: Settings, label: 'Settings' },
+                  ].map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <div
+                        key={item.label}
+                        className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium ${
+                          item.active
+                            ? 'bg-[#E6F8F1] text-[#087F5B]'
+                            : 'text-[#5C5C66]'
+                        }`}
+                      >
+                        <Icon className="h-3.5 w-3.5 shrink-0" />
+                        <span>{item.label}</span>
                       </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
+                    );
+                  })}
+                </aside>
 
-              {/* Bottom Row: Upcoming Scheduled Posts & AI-Generated Content Activity */}
-              <div className="lg:col-span-6 rounded-xl bg-surface-container-lowest/85 border border-outline-variant/70 p-gutter-lg">
-                <div className="flex items-center justify-between mb-gutter-md">
-                  <h2 className="font-headline text-headline-sm text-on-surface">Upcoming scheduled posts</h2>
-                  <Link to="/app/calendar" className="font-label text-label-md text-primary hover:underline">
-                    View calendar
-                  </Link>
-                </div>
-                <div className="flex flex-col gap-gutter-sm">
-                  <div className="flex items-center gap-gutter-md p-2.5 rounded-lg bg-surface-container-low">
-                    <div className="w-12 h-12 rounded-sm bg-emerald-soft flex items-center justify-center text-primary shrink-0">
-                      <span className="material-symbols-outlined">campaign</span>
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="font-body text-body-md text-on-surface truncate">Winter hardware launch teaser</p>
-                      <p className="font-body text-body-sm text-on-surface-variant">Instagram • Today, 2:00 PM</p>
-                    </div>
-                    <span className="font-label text-label-md px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container shrink-0">
-                      Approved
-                    </span>
+                {/* Main Workspace Area */}
+                <div className="space-y-4 bg-[#FAF9FE] p-4 sm:p-5 md:col-span-9 lg:col-span-10">
+                  <div>
+                    <h2 className="font-display text-lg font-bold text-[#171717]">Good morning!</h2>
+                    <p className="text-xs text-[#5C5C66]">
+                      Here&apos;s what&apos;s happening with your marketing this week.
+                    </p>
                   </div>
-                  <div className="flex items-center gap-gutter-md p-2.5 rounded-lg bg-surface-container-low">
-                    <div className="w-12 h-12 rounded-sm bg-warning-container flex items-center justify-center text-warning shrink-0">
-                      <span className="material-symbols-outlined">article</span>
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="font-body text-body-md text-on-surface truncate">How our editorial team ships 3x faster</p>
-                      <p className="font-body text-body-sm text-on-surface-variant">LinkedIn • Tomorrow, 9:30 AM</p>
-                    </div>
-                    <span className="font-label text-label-md px-2.5 py-1 rounded-full bg-warning-container text-on-warning-container shrink-0">
-                      In review
-                    </span>
-                  </div>
-                </div>
-              </div>
 
-              <div className="lg:col-span-6 rounded-xl bg-surface-container-lowest/85 border border-outline-variant/70 p-gutter-lg">
-                <div className="flex items-center justify-between mb-gutter-md">
-                  <h2 className="font-headline text-headline-sm text-on-surface">AI-generated content activity</h2>
-                  <span className="material-symbols-outlined text-primary">auto_awesome</span>
-                </div>
-                <div className="flex flex-col gap-gutter-sm">
-                  <div className="flex items-center justify-between p-3 rounded-lg bg-surface-container-low">
-                    <div className="flex items-center gap-3">
-                      <span className="w-8 h-8 rounded-full bg-emerald-soft text-primary flex items-center justify-center">
-                        <span className="material-symbols-outlined text-title-md">edit_note</span>
-                      </span>
-                      <div>
-                        <p className="font-body text-body-md text-on-surface">4 platform variants drafted</p>
-                        <p className="font-body text-body-sm text-on-surface-variant">From "2026 Sustainability Report" blog</p>
+                  {/* Top Row */}
+                  <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                    {/* Weekly Engagement Dual Bar Chart */}
+                    <div className="rounded-xl border border-[#E2E1EC] bg-white p-4 lg:col-span-6">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-1.5 text-sm font-semibold text-[#171717]">
+                          <BarChart2 className="h-4 w-4 text-[#5C5C66]" />
+                          <span>Weekly Engagement</span>
+                        </div>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#E6F8F1] px-2.5 py-0.5 text-xs font-semibold text-[#087F5B]">
+                          <TrendingUp className="h-3 w-3" /> +28%
+                        </span>
+                      </div>
+
+                      <div className="mt-4 flex items-end gap-3">
+                        <div className="hidden flex-col justify-between text-[10px] text-[#777782] sm:flex h-36 pb-5">
+                          <span>20K</span>
+                          <span>16K</span>
+                          <span>12K</span>
+                          <span>8K</span>
+                          <span>4K</span>
+                          <span>0</span>
+                        </div>
+                        <div className="grid flex-1 grid-cols-7 items-end gap-2 h-36">
+                          {WEEKLY_BARS.map((bar) => (
+                            <div key={bar.day} className="flex h-full flex-col items-center justify-end gap-1.5">
+                              <div className="flex h-full w-full items-end justify-center gap-1">
+                                <div
+                                  className="w-2.5 rounded-t bg-[#DDD8F3]"
+                                  style={{ height: `${bar.prev}%` }}
+                                />
+                                <div
+                                  className="w-2.5 rounded-t bg-[#38D399]"
+                                  style={{ height: `${bar.curr}%` }}
+                                />
+                              </div>
+                              <span className="text-[10px] text-[#5C5C66]">{bar.day}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="mt-3 flex items-center justify-center gap-4 text-[11px] text-[#5C5C66]">
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="h-2 w-2 rounded-full bg-[#DDD8F3]" />
+                          Previous week
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="h-2 w-2 rounded-full bg-[#38D399]" />
+                          This week
+                        </span>
                       </div>
                     </div>
-                    <span className="font-mono text-mono-sm text-on-surface-variant">12m ago</span>
-                  </div>
-                  <div className="flex items-center justify-between p-3 rounded-lg bg-surface-container-low">
-                    <div className="flex items-center gap-3">
-                      <span className="w-8 h-8 rounded-full bg-emerald-soft text-primary flex items-center justify-center">
-                        <span className="material-symbols-outlined text-title-md">translate</span>
-                      </span>
-                      <div>
-                        <p className="font-body text-body-md text-on-surface">Localized campaign to ES &amp; DE</p>
-                        <p className="font-body text-body-sm text-on-surface-variant">Brand tone score: 96% match</p>
+
+                    {/* Right Stack: Content Publishing + Active Social Accounts */}
+                    <div className="flex flex-col gap-4 lg:col-span-6">
+                      <div className="rounded-xl border border-[#E2E1EC] bg-white p-4">
+                        <div className="flex items-center gap-1.5 text-sm font-semibold text-[#171717]">
+                          <Send className="h-4 w-4 text-[#5C5C66]" />
+                          <span>Content Publishing</span>
+                        </div>
+                        <div className="mt-3 grid grid-cols-4 gap-2">
+                          <div className="rounded-lg bg-[#E6F8F1] p-2.5">
+                            <p className="font-mono text-lg font-bold text-[#087F5B]">24</p>
+                            <p className="text-[11px] text-[#087F5B]">Published</p>
+                          </div>
+                          <div className="rounded-lg bg-[#F5F4FA] p-2.5">
+                            <p className="font-mono text-lg font-bold text-[#171717]">6</p>
+                            <p className="text-[11px] text-[#5C5C66]">Scheduled</p>
+                          </div>
+                          <div className="rounded-lg bg-[#F5F4FA] p-2.5">
+                            <p className="font-mono text-lg font-bold text-[#171717]">2</p>
+                            <p className="text-[11px] text-[#5C5C66]">In Review</p>
+                          </div>
+                          <div className="rounded-lg bg-[#F5F4FA] p-2.5">
+                            <p className="font-mono text-lg font-bold text-[#171717]">0</p>
+                            <p className="text-[11px] text-[#5C5C66]">Drafts</p>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="rounded-xl border border-[#E2E1EC] bg-white p-4">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-1.5 text-sm font-semibold text-[#171717]">
+                            <Layers className="h-4 w-4 text-[#5C5C66]" />
+                            <span>Active Social Accounts</span>
+                          </div>
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#E6F8F1] px-2 py-0.5 text-[11px] font-medium text-[#087F5B]">
+                            <span className="h-1.5 w-1.5 rounded-full bg-[#16B981]" /> 4 active
+                          </span>
+                        </div>
+                        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                          {[
+                            { name: 'Instagram', tag: 'IG', bg: 'bg-pink-50 text-pink-600' },
+                            { name: 'X', tag: 'X', bg: 'bg-neutral-900 text-white' },
+                            { name: 'LinkedIn', tag: 'in', bg: 'bg-sky-600 text-white' },
+                            { name: 'DEV.to', tag: 'DEV', bg: 'bg-emerald-700 text-white' },
+                          ].map((acc) => (
+                            <div
+                              key={acc.name}
+                              className="flex items-center gap-2 rounded-lg border border-[#E2E1EC]/80 bg-[#FAF9FE] px-2.5 py-2"
+                            >
+                              <span
+                                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded text-[9px] font-bold ${acc.bg}`}
+                              >
+                                {acc.tag}
+                              </span>
+                              <div className="min-w-0">
+                                <p className="truncate text-[11px] font-semibold text-[#171717]">{acc.name}</p>
+                                <p className="flex items-center gap-1 text-[10px] text-[#5C5C66]">
+                                  Connected <span className="h-1.5 w-1.5 rounded-full bg-[#16B981]" />
+                                </p>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
                       </div>
                     </div>
-                    <span className="font-mono text-mono-sm text-on-surface-variant">1h ago</span>
+                  </div>
+
+                  {/* Bottom Row */}
+                  <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                    {/* Upcoming Scheduled Posts */}
+                    <div className="rounded-xl border border-[#E2E1EC] bg-white p-4 lg:col-span-6">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-1.5 text-sm font-semibold text-[#171717]">
+                          <Calendar className="h-4 w-4 text-[#5C5C66]" />
+                          <span>Upcoming Scheduled Posts</span>
+                        </div>
+                        <Link
+                          to="/app/calendar"
+                          className="inline-flex items-center gap-1 text-xs font-medium text-[#087F5B] hover:underline"
+                        >
+                          View Calendar <ArrowRight className="h-3 w-3" />
+                        </Link>
+                      </div>
+                      <div className="mt-3 divide-y divide-[#EFEFF6]">
+                        {UPCOMING_POSTS.map((post) => (
+                          <div key={post.title} className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <div className={`h-7 w-10 shrink-0 rounded-md bg-gradient-to-br ${post.thumbBg}`} />
+                              <span className="truncate text-xs font-medium text-[#171717]">{post.title}</span>
+                            </div>
+                            <div className="flex items-center gap-2.5 shrink-0">
+                              <span
+                                className={`inline-flex h-5 w-5 items-center justify-center rounded border text-[9px] font-bold ${post.badgeBg}`}
+                              >
+                                {post.platform}
+                              </span>
+                              <span className="text-[11px] text-[#5C5C66]">{post.time}</span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* AI-Generated Content Activity */}
+                    <div className="rounded-xl border border-[#E2E1EC] bg-white p-4 lg:col-span-6">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-1.5 text-sm font-semibold text-[#171717]">
+                          <Sparkles className="h-4 w-4 text-[#087F5B]" />
+                          <span>AI-Generated Content Activity</span>
+                        </div>
+                        <Link
+                          to="/app/studio"
+                          className="inline-flex items-center gap-1 text-xs font-medium text-[#087F5B] hover:underline"
+                        >
+                          View All <ArrowRight className="h-3 w-3" />
+                        </Link>
+                      </div>
+                      <div className="mt-3 divide-y divide-[#EFEFF6]">
+                        {AI_ACTIVITIES.map((act) => (
+                          <div key={act.text} className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#E6F8F1] text-[#087F5B]">
+                                <FileText className="h-3.5 w-3.5" />
+                              </span>
+                              <span className="truncate text-xs font-medium text-[#171717]">{act.text}</span>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <span className="text-[11px] text-[#777782]">{act.time}</span>
+                              <CheckCircle2 className="h-4 w-4 text-[#16B981]" />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -257,94 +516,55 @@ export function LandingPage() {
         </section>
 
         {/* Features Highlights */}
-        <section id="features" className="max-w-7xl mx-auto px-gutter-md md:px-page-margin py-section">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-lg mb-gutter-xl">
+        <section id="features" className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
+          <div className="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end">
             <div>
-              <h2 className="font-headline text-headline-lg text-on-surface">Built for calm, high-output teams</h2>
-              <p className="font-body text-body-lg text-on-surface-variant mt-2 max-w-2xl">
+              <h2 className="font-display text-3xl font-bold text-[#171717]">
+                Built for calm, high-output teams
+              </h2>
+              <p className="mt-2 max-w-2xl text-base text-[#5C5C66]">
                 Every stage of your marketing lifecycle lives in one cohesive workspace—from AI brief to final approval.
               </p>
             </div>
-            <Link to="/app/studio" className="font-label text-label-lg text-primary hover:underline inline-flex items-center gap-1.5">
+            <Link
+              to="/app/studio"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#087F5B] hover:underline"
+            >
               <span>Open Content Studio</span>
-              <span className="material-symbols-outlined text-title-md">arrow_forward</span>
+              <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg">
-            <div className="rounded-xl bg-surface-container-lowest/80 backdrop-blur-lg border border-outline-variant p-gutter-lg">
-              <span className="w-10 h-10 rounded-full bg-emerald-soft text-primary inline-flex items-center justify-center mb-gutter-md">
-                <span className="material-symbols-outlined">auto_awesome</span>
-              </span>
-              <h3 className="font-headline text-headline-sm text-on-surface mb-2">AI Content Studio</h3>
-              <p className="font-body text-body-md text-on-surface-variant">
-                Draft channel-native posts with live Instagram, LinkedIn, Facebook, and X previews that respect character and media limits.
-              </p>
-            </div>
-
-            <div className="rounded-xl bg-surface-container-lowest/80 backdrop-blur-lg border border-outline-variant p-gutter-lg">
-              <span className="w-10 h-10 rounded-full bg-emerald-soft text-primary inline-flex items-center justify-center mb-gutter-md">
-                <span className="material-symbols-outlined">verified_user</span>
-              </span>
-              <h3 className="font-headline text-headline-sm text-on-surface mb-2">Approval Guardrails</h3>
-              <p className="font-body text-body-md text-on-surface-variant">
-                Role-based review queues ensure nothing publishes without manager sign-off and brand-tone verification.
-              </p>
-            </div>
-
-            <div className="rounded-xl bg-surface-container-lowest/80 backdrop-blur-lg border border-outline-variant p-gutter-lg">
-              <span className="w-10 h-10 rounded-full bg-emerald-soft text-primary inline-flex items-center justify-center mb-gutter-md">
-                <span className="material-symbols-outlined">insights</span>
-              </span>
-              <h3 className="font-headline text-headline-sm text-on-surface mb-2">Unified Analytics</h3>
-              <p className="font-body text-body-md text-on-surface-variant">
-                Track reach, engagement rate, and best posting times across social channels and CMS blogs in one view.
-              </p>
-            </div>
-
-            <div className="rounded-xl bg-surface-container-lowest/80 backdrop-blur-lg border border-outline-variant p-gutter-lg">
-              <span className="w-10 h-10 rounded-full bg-emerald-soft text-primary inline-flex items-center justify-center mb-gutter-md">
-                <span className="material-symbols-outlined">article</span>
-              </span>
-              <h3 className="font-headline text-headline-sm text-on-surface mb-2">Blog &amp; Campaign Repackaging</h3>
-              <p className="font-body text-body-md text-on-surface-variant">
-                Generate long-form articles with SEO &amp; readability scores, then repackage into platform-ready social posts.
-              </p>
-            </div>
-
-            <div className="rounded-xl bg-surface-container-lowest/80 backdrop-blur-lg border border-outline-variant p-gutter-lg">
-              <span className="w-10 h-10 rounded-full bg-emerald-soft text-primary inline-flex items-center justify-center mb-gutter-md">
-                <span className="material-symbols-outlined">calendar_month</span>
-              </span>
-              <h3 className="font-headline text-headline-sm text-on-surface mb-2">Timezone-Aware Scheduling</h3>
-              <p className="font-body text-body-md text-on-surface-variant">
-                Schedule in your local timezone with UTC storage, AI best-time hints, and drag-and-drop calendar rescheduling.
-              </p>
-            </div>
-
-            <div className="rounded-xl bg-surface-container-lowest/80 backdrop-blur-lg border border-outline-variant p-gutter-lg">
-              <span className="w-10 h-10 rounded-full bg-emerald-soft text-primary inline-flex items-center justify-center mb-gutter-md">
-                <span className="material-symbols-outlined">sync_lock</span>
-              </span>
-              <h3 className="font-headline text-headline-sm text-on-surface mb-2">Isolated Publishing &amp; Retries</h3>
-              <p className="font-body text-body-md text-on-surface-variant">
-                Per-platform isolation, idempotency keys, exponential backoff, and approval-hash verification at publish time.
-              </p>
-            </div>
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+            {FEATURES.map((feat) => {
+              const Icon = feat.icon;
+              return (
+                <div
+                  key={feat.title}
+                  className="rounded-2xl border border-[#E2E1EC] bg-white/85 p-6 shadow-sm backdrop-blur-lg transition-shadow hover:shadow-md"
+                >
+                  <span className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#E6F8F1] text-[#087F5B]">
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <h3 className="font-display text-lg font-semibold text-[#171717]">{feat.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[#5C5C66]">{feat.description}</p>
+                </div>
+              );
+            })}
           </div>
         </section>
       </main>
 
       {/* Minimal Footer */}
-      <footer className="border-t border-outline-variant/60 py-gutter-xl px-gutter-md md:px-page-margin">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-gutter-md">
+      <footer className="border-t border-[#E2E1EC]/80 px-4 py-8 sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 sm:flex-row">
           <div className="flex items-center gap-2">
-            <span className="w-6 h-6 rounded-full bg-primary flex items-center justify-center text-on-primary">
-              <span className="material-symbols-outlined text-label-md">auto_awesome</span>
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#087F5B] text-white">
+              <Sparkles className="h-3.5 w-3.5" />
             </span>
-            <span className="font-headline text-label-lg text-on-surface">Jacquard.Ai</span>
+            <span className="font-display text-sm font-semibold text-[#171717]">Jacquard.Ai</span>
           </div>
-          <p className="font-body text-body-sm text-on-surface-variant">
+          <p className="text-xs text-[#5C5C66]">
             © 2026 Jacquard.Ai Inc. Crafted for modern marketing teams.
           </p>
         </div>
